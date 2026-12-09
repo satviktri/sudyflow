@@ -103,6 +103,26 @@
   .checks input { accent-color: var(--accent); }
   .vol-row { margin-top: 6px; }
   .vol-row input { flex: 1; min-width: 70px; accent-color: var(--accent); }
+  .heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .buddy-toggle { padding: 5px 10px; font-size: .75rem; }
+  .buddy-actor {
+    position: fixed; top: 0; left: 0; z-index: 1;
+    width: clamp(52px, 8vw, 72px); aspect-ratio: 12 / 13; pointer-events: none;
+  }
+  .buddy-sprite {
+    width: 100%; height: 100%;
+    background: url("assets/study-buddy.webp") no-repeat 0 0 / 800% 500%;
+    background-position: calc(var(--buddy-frame, 0) * 100% / 7) calc(var(--buddy-row, 0) * 25%);
+    filter: drop-shadow(0 2px 3px #0003);
+  }
+  .buddy-message {
+    position: absolute; bottom: 100%; left: 6px; width: max-content; max-width: min(178px, calc(50vw - 12px));
+    padding: 5px 9px; border: 1px solid var(--card-border); border-radius: 8px;
+    background: var(--card); color: var(--text); box-shadow: var(--shadow); font-size: .78rem;
+  }
+  .buddy-message:empty { display: none; }
+  .buddy-actor[data-side="right"] .buddy-message { right: 6px; left: auto; }
+  .buddy-actor[data-message-below="true"] .buddy-message { top: 100%; bottom: auto; }
   .stat-line { color: var(--muted); font-size: .83rem; margin-top: 4px; }
   .stat-line b { color: var(--text); }
   .days-of-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 14px; }
@@ -223,7 +243,10 @@
   <div id="workspace" hidden>
   <div class="page-heading">
     <h1 id="pageTitle">Focus timer</h1>
-    <time id="workspaceDate"></time>
+    <div class="heading-actions">
+      <time id="workspaceDate"></time>
+      <button class="btn btn-ghost buddy-toggle" id="buddyToggle" type="button" aria-controls="buddyContent" aria-expanded="true">Hide buddy</button>
+    </div>
   </div>
   <button class="btn btn-ghost" id="importHistory" type="button" hidden>Import study history from this browser</button>
   <!-- ============ TIMER ============ -->
@@ -323,6 +346,10 @@
     <blockquote>“Five stars to Sudyflow and the developers! Great for medical exams!!”</blockquote>
     <figcaption>Avni Tambi</figcaption>
   </figure>
+  <div class="buddy-actor" id="buddyContent" hidden>
+    <div class="buddy-sprite" aria-hidden="true"></div>
+    <p class="buddy-message" id="buddyMessage" role="status"></p>
+  </div>
   </div>
 </main>
 
@@ -354,7 +381,7 @@
 const $ = (id) => document.getElementById(id);
 const KEY_PROGRESS = "studyflow.progress.v1";
 const KEY_SETTINGS = "studyflow.settings.v1";
-const DEFAULT_SETTINGS = { study: 25, brk: 5, autoBreak: true, autoStudy: true, sound: true, volume: 0.8 };
+const DEFAULT_SETTINGS = { study: 25, brk: 5, autoBreak: true, autoStudy: true, sound: true, volume: 0.8, buddy: true };
 
 /* ---------------- Storage helpers ---------------- */
 let accountId = null;
@@ -449,6 +476,125 @@ function flashTitle(text) {
   setTimeout(() => { document.title = originalTitle; }, 5000);
 }
 
+/* ---------------- Study buddy ---------------- */
+const BUDDY_GREETING = "Have a good time studying!";
+const buddyMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const buddyActor = $("buddyContent");
+const buddyRoutine = ["walk", "sit", "run", "wave", "walk", "jump", "sit"];
+const buddy = { x: 0, y: 0, maxX: 0, maxY: 0, minY: 0, facing: 1, nextAction: 0 };
+let buddyAnimation = null;
+let buddyAction = null;
+let buddyMessageTimeout = null;
+let buddyComplimentsGiven = 0;
+
+function setBuddyMessage(message) {
+  const bubble = $("buddyMessage");
+  clearTimeout(buddyMessageTimeout);
+  bubble.textContent = message;
+  if (message) buddyMessageTimeout = setTimeout(() => { bubble.textContent = ""; }, 6000);
+}
+
+function placeBuddy(x, y) {
+  buddy.x = Math.max(8, Math.min(x, buddy.maxX));
+  buddy.y = Math.max(8, Math.min(y, buddy.maxY));
+  buddyActor.style.transform = "translate3d(" + buddy.x + "px, " + buddy.y + "px, 0)";
+  buddyActor.dataset.side = buddy.x > buddy.maxX / 2 ? "right" : "left";
+  buddyActor.dataset.messageBelow = String(buddy.y < 96);
+}
+
+function setBuddyFrame(row, frame) {
+  buddyActor.style.setProperty("--buddy-row", row);
+  buddyActor.style.setProperty("--buddy-frame", frame);
+}
+
+function startBuddyAction(type, now) {
+  let x = buddy.x, y = buddy.y;
+  let row = 0, frames = 7, frameTime = 180, duration = 1800;
+  if (type === "walk" || type === "run") {
+    const width = buddy.maxX - 8;
+    x = buddy.x <= width / 2 + 8 ? 8 + width * (.64 + Math.random() * .36) : 8 + width * Math.random() * .36;
+    y = buddy.minY + (buddy.maxY - buddy.minY) * Math.random();
+    buddy.facing = x >= buddy.x ? 1 : -1;
+    row = buddy.facing === 1 ? 1 : 2;
+    frames = 8;
+    frameTime = type === "run" ? 62 : 116;
+    duration = Math.max(650, Math.hypot(x - buddy.x, y - buddy.y) / (type === "run" ? .21 : .071));
+  } else if (type === "wave") {
+    row = 3; frames = 4; frameTime = 155; duration = 1000;
+  } else if (type === "jump") {
+    row = 4; frames = 5; frameTime = 155; duration = 775;
+    x = Math.max(8, Math.min(buddy.x + 66 * buddy.facing, buddy.maxX));
+  }
+  buddyAction = { type, start: now, duration, row, frames, frameTime, x0: buddy.x, y0: buddy.y, x, y };
+}
+
+function animateBuddy(now) {
+  if (!buddyAction || now - buddyAction.start >= buddyAction.duration) {
+    if (buddyAction) placeBuddy(buddyAction.x, buddyAction.y);
+    startBuddyAction(buddyRoutine[buddy.nextAction], now);
+    buddy.nextAction = (buddy.nextAction + 1) % buddyRoutine.length;
+  }
+  const action = buddyAction;
+  const elapsed = Math.max(0, now - action.start);
+  const fraction = Math.min(1, elapsed / action.duration);
+  const rise = action.type === "jump" ? 4 * fraction * (1 - fraction) * 48 : 0;
+  placeBuddy(action.x0 + (action.x - action.x0) * fraction, action.y0 + (action.y - action.y0) * fraction - rise);
+  const step = Math.floor(elapsed / action.frameTime);
+  const frame = action.type === "wave" || action.type === "jump" ? Math.min(step, action.frames - 1) : step % action.frames;
+  setBuddyFrame(action.row, frame);
+  buddyAnimation = window.requestAnimationFrame(animateBuddy);
+}
+
+function syncBuddyMotion() {
+  if (buddyAnimation !== null) window.cancelAnimationFrame(buddyAnimation);
+  buddyAnimation = null;
+  buddyAction = null;
+  if (buddyActor.hidden || document.hidden) return;
+  const page = document.documentElement;
+  buddy.maxX = Math.max(8, page.clientWidth - buddyActor.offsetWidth - 12);
+  buddy.maxY = Math.max(8, page.clientHeight - buddyActor.offsetHeight - 12);
+  buddy.minY = Math.min(96, buddy.maxY);
+  if (buddyMotion.matches || buddy.x === 0) placeBuddy(buddy.maxX, buddy.maxY);
+  else placeBuddy(buddy.x, buddy.y);
+  setBuddyFrame(0, 0);
+  if (!buddyMotion.matches) buddyAnimation = window.requestAnimationFrame(animateBuddy);
+}
+
+function buddyReacts(message, action) {
+  if (!settings.buddy || !accountId) return;
+  setBuddyMessage(message);
+  if (buddyAnimation !== null) startBuddyAction(action, performance.now());
+}
+
+function celebrateStudy(minutes) {
+  const compliments = [
+    "Nice studying. Good work!",
+    minutes >= 25 ? "That was a lot of studying. Well done!" : "Good work finishing that session!",
+    "You stuck with it! Enjoy your break."
+  ];
+  const message = compliments[buddyComplimentsGiven % compliments.length];
+  buddyComplimentsGiven += 1;
+  buddyReacts(message, "jump");
+}
+
+function applyBuddyPreference() {
+  const visible = settings.buddy;
+  $("buddyContent").hidden = !visible;
+  $("buddyToggle").textContent = visible ? "Hide buddy" : "Show buddy";
+  $("buddyToggle").setAttribute("aria-expanded", String(visible));
+  syncBuddyMotion();
+}
+
+$("buddyToggle").addEventListener("click", () => {
+  settings.buddy = !settings.buddy;
+  if (!settings.buddy) setBuddyMessage("");
+  save();
+  applyBuddyPreference();
+});
+window.addEventListener("resize", syncBuddyMotion);
+document.addEventListener("visibilitychange", syncBuddyMotion);
+buddyMotion.addEventListener("change", syncBuddyMotion);
+
 /* ---------------- Timer ---------------- */
 const KEY_TIMER = "studyflow.timer.v1";
 let timer = { mode: "study", running: false, timeLeft: 25*60, total: 25*60, iv: null, endsAt: null };
@@ -494,6 +640,7 @@ function phaseComplete(completed = false) {
   const done = timer.mode;
   let next, auto;
   if (done === "study") {
+    if (completed) celebrateStudy(timer.total / 60);
     if (wasVisible) { recordSession(settings.study); lastStudyRecorded = true; }
     else lastStudyRecorded = false;
     toast("Study session complete — take a breather ☕");
@@ -519,6 +666,7 @@ function phaseComplete(completed = false) {
   setMode(next, true);
   timer.timeLeft = timer.total;
   if (auto && wasRunning) {
+    if (next === "study") buddyReacts(BUDDY_GREETING, "wave");
     timer.endsAt = Date.now() + timer.total * 1000;
     scheduleEndChime(next, timer.endsAt);
     updateTime(); updateRing();
@@ -533,8 +681,12 @@ function phaseComplete(completed = false) {
 }
 function stopInterval() {
   clearInterval(timer.iv); timer.iv = null; timer.running = false; timer.endsAt = null;
-  $("startBtn").textContent = "▶ Start";
-  $("startBtn").classList.remove("btn-teal"); $("startBtn").classList.add("btn-primary");
+  updateRunningUI();
+}
+function updateRunningUI() {
+  $("startBtn").textContent = timer.running ? "⏸ Pause" : "▶ Start";
+  $("startBtn").classList.toggle("btn-teal", timer.running);
+  $("startBtn").classList.toggle("btn-primary", !timer.running);
 }
 function start() {
   if (timer.iv) return;
@@ -543,8 +695,8 @@ function start() {
   timer.endsAt = Date.now() + Math.max(1, timer.timeLeft) * 1000;
   scheduleEndChime(timer.mode, timer.endsAt);
   lastStudyRecorded = timer.mode === "study";
-  $("startBtn").textContent = "⏸ Pause";
-  $("startBtn").classList.add("btn-teal"); $("startBtn").classList.remove("btn-primary");
+  if (timer.mode === "study" && timer.timeLeft === timer.total) buddyReacts(BUDDY_GREETING, "wave");
+  updateRunningUI();
   timer.iv = setInterval(tick, 500);
   persistTimer();
 }
@@ -558,6 +710,7 @@ function restoreTimer(saved) {
   if (!saved || saved.mode === undefined) { setMode("study"); return; }
   if (saved.running && saved.endsAt) { catchUp(saved.mode, saved.endsAt); return; }
   timer.running = false;
+  updateRunningUI();
   setModeUI(saved.mode);
   timer.total = saved.total || totalFor(saved.mode);
   timer.timeLeft = Math.max(0, Math.floor(saved.timeLeft || 0));
@@ -595,8 +748,7 @@ function catchUp(mode, endTs) {
   timer.endsAt = end;
   const ac = ctx(); // in case it was created earlier by a gesture
   scheduleEndChime(m, end);
-  $("startBtn").textContent = "⏸ Pause";
-  $("startBtn").classList.add("btn-teal"); $("startBtn").classList.remove("btn-primary");
+  updateRunningUI();
   timer.iv = setInterval(tick, 500);
   updateTime(); updateRing(); updateTodayStats();
   toast("Welcome back — timer resumed.");
@@ -837,12 +989,14 @@ $("questionForm").addEventListener("submit", (event) => {
   const input = $("questionCount");
   if (!input.reportValidity()) return;
   const rec = progress[dayDialogKey] || { minutes: 0, count: 0, sessions: [], notes: "" };
+  const previousQuestions = savedQuestionCount(rec) ?? 0;
   if (input.value === "") delete rec.questions;
   else rec.questions = input.valueAsNumber;
   progress[dayDialogKey] = rec;
   save();
   renderCalendar();
   $("questionStatus").textContent = input.value === "" ? "Question count cleared." : "Question count saved.";
+  if (rec.questions > previousQuestions) buddyReacts("Nice work on those practice questions!", "wave");
 });
 $("questionCount").addEventListener("input", () => { $("questionStatus").textContent = ""; });
 $("dayNotes").addEventListener("input", () => {
@@ -938,6 +1092,9 @@ function showSignIn(message = "") {
   if (audioCtx && audioCtx.state !== "closed") audioCtx.close().catch(() => {});
   audioCtx = null;
   accountId = null;
+  buddyActor.hidden = true;
+  syncBuddyMotion();
+  setBuddyMessage("");
   settings = { ...DEFAULT_SETTINGS };
   progress = {};
   dayDialogKey = null;
@@ -963,6 +1120,9 @@ function openWorkspace(user) {
   progress = loadJSON(accountKey(KEY_PROGRESS)) || {};
   settings = { ...DEFAULT_SETTINGS, ...loadJSON(accountKey(KEY_SETTINGS)) };
   lastStudyRecorded = false;
+  buddyComplimentsGiven = 0;
+  buddy.x = 0;
+  buddy.nextAction = 0;
   $("studyMin").value = settings.study;
   $("breakMin").value = settings.brk;
   $("autoBreak").checked = settings.autoBreak;
@@ -978,6 +1138,8 @@ function openWorkspace(user) {
   renderCalendar();
   tabButtons[0].click();
   $("workspace").hidden = $("workspaceNav").hidden = $("signOutBtn").hidden = false;
+  applyBuddyPreference();
+  buddyReacts(BUDDY_GREETING, "wave");
   $("signInPanel").hidden = true;
 }
 
