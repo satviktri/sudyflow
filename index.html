@@ -3,243 +3,228 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>StudyFlow — Timer, Calendar & Mindfulness</title>
+<title>Sudyflow · Focus timer and study calendar</title>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0"></script>
 <style>
   :root {
-    --bg1: #eef1fa;
-    --bg2: #e6ecf7;
-    --card: rgba(255,255,255,0.72);
-    --card-border: rgba(255,255,255,0.6);
-    --text: #1e2a44;
-    --muted: #6b7690;
-    --accent: #5b6ee1;
-    --accent2: #8f7ff0;
-    --teal: #2bb3a3;
-    --pink: #e56bb2;
-    --good: #2fbf8f;
-    --danger: #e05d6d;
-    --ring-track: rgba(91,110,225,0.15);
-    --shadow: 0 10px 30px rgba(50,60,120,0.12);
+    color-scheme: light;
+    --bg1: #edf1eb;
+    --card: #f9fbf7;
+    --raised: #e6ede2;
+    --card-border: #ced9ca;
+    --text: #222c23;
+    --muted: #4f6053;
+    --accent: #3e634a;
+    --accent2: #617d65;
+    --primary: #3e634a;
+    --primary-text: #f8fcf7;
+    --ring-track: #d8e3d6;
+    --break-ring: #476d67;
+    --danger: #9c4039;
+    --shadow: 0 16px 40px rgba(32,58,39,.08);
   }
   body.dark {
-    --bg1: #0d1322;
-    --bg2: #141b30;
-    --card: rgba(28,37,66,0.72);
-    --card-border: rgba(120,135,200,0.18);
-    --text: #e7ebf7;
-    --muted: #9aa6c4;
-    --ring-track: rgba(140,155,230,0.18);
-    --shadow: 0 10px 30px rgba(0,0,0,0.35);
+    color-scheme: dark;
+    --bg1: #151c17;
+    --card: #1d2820;
+    --raised: #27362a;
+    --card-border: #3a4c3d;
+    --text: #edf4ea;
+    --muted: #b3c3b4;
+    --accent: #afc7a9;
+    --accent2: #91ad8e;
+    --primary: #abc5a5;
+    --primary-text: #18271b;
+    --ring-track: #344537;
+    --break-ring: #87b8ac;
+    --danger: #f4a49a;
+    --shadow: 0 16px 40px rgba(0,0,0,.2);
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { font-size: 16px; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    background: linear-gradient(135deg, var(--bg1), var(--bg2));
-    color: var(--text);
-    min-height: 100vh;
-    transition: background .4s ease, color .4s ease;
-  }
-  header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 18px 24px; max-width: 1080px; margin: 0 auto;
-  }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.25rem; letter-spacing: .2px; }
-  .brand .dot { width: 12px; height: 12px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--teal)); }
-  nav { display: flex; gap: 6px; background: var(--card); border: 1px solid var(--card-border); padding: 5px; border-radius: 14px; backdrop-filter: blur(8px); box-shadow: var(--shadow); flex-wrap: wrap; justify-content: center; }
-  nav button {
-    border: 0; background: transparent; color: var(--muted); font-weight: 600; font-size: .9rem;
-    padding: 8px 16px; border-radius: 10px; cursor: pointer; transition: all .2s ease;
-  }
-  nav button.active { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; box-shadow: 0 4px 12px rgba(91,110,225,.4); }
-  nav button:hover:not(.active) { color: var(--text); }
-  .icon-btn {
-    border: 1px solid var(--card-border); background: var(--card); color: var(--muted); cursor: pointer;
-    border-radius: 12px; padding: 8px 12px; font-size: 1rem; backdrop-filter: blur(8px); transition: all .2s; box-shadow: var(--shadow);
-  }
-  .icon-btn:hover { color: var(--accent); }
-  main { max-width: 1080px; margin: 0 auto; padding: 8px 24px 60px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; background: var(--bg1); color: var(--text); font: 1rem/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  h1, h2, p { margin: 0; }
+  button, input, textarea { font: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .site-header { border-bottom: 1px solid var(--card-border); }
+  .header-inner { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; max-width: 1152px; min-height: 76px; margin: auto; padding: 0 28px; }
+  .brand { display: inline-flex; align-items: center; justify-self: start; gap: 10px; color: var(--text); font-family: Georgia, serif; font-size: 1.38rem; letter-spacing: -.04em; }
+  .brand-mark { display: grid; place-items: center; border: 1px solid var(--card-border); border-radius: 10px; width: 34px; height: 34px; background: var(--raised); color: var(--accent); font: 1.15rem/1 Georgia, serif; }
+  nav { display: flex; gap: 4px; border: 1px solid var(--card-border); border-radius: 11px; padding: 3px; background: var(--card); }
+  nav button { border: 0; border-radius: 8px; padding: 7px 16px; background: transparent; color: var(--muted); font-size: .875rem; font-weight: 650; }
+  nav button.active { background: var(--raised); color: var(--text); }
+  nav button:hover { color: var(--accent); }
+  #themeBtn { justify-self: end; }
+  .icon-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--card-border); border-radius: 9px; background: var(--card); color: var(--text); font-size: 1.15rem; }
+  main { max-width: 1152px; margin: auto; padding: 42px 28px 64px; }
+  .page-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 25px; }
+  .page-heading h1 { font: 400 clamp(2.25rem, 6vw, 3.8rem)/1.08 Georgia, serif; letter-spacing: -.065em; }
+  .page-heading time { color: var(--muted); font-size: .875rem; }
   .tab { display: none; }
-  .tab.active { display: block; animation: fade .35s ease; }
-  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  .grid { display: grid; gap: 22px; }
-  .grid-2 { grid-template-columns: 1.2fr .8fr; }
-  .grid-2-even { grid-template-columns: 1fr 1fr; }
-  @media (max-width: 820px) { .grid-2, .grid-2-even { grid-template-columns: 1fr; } }
-  .card {
-    background: var(--card); border: 1px solid var(--card-border); border-radius: 20px; padding: 24px;
-    backdrop-filter: blur(10px); box-shadow: var(--shadow);
-  }
-  .card h2 { font-size: 1.05rem; margin-bottom: 4px; }
-  .sub { color: var(--muted); font-size: .85rem; margin-bottom: 16px; }
-  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .tab.active { display: block; }
+  .grid { display: grid; gap: 18px; }
+  .grid-2 { grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr); }
+  .card { min-width: 0; border: 1px solid var(--card-border); border-radius: 18px; padding: 25px; background: var(--card); box-shadow: var(--shadow); }
+  .card h2 { font-size: 1rem; font-weight: 650; }
+  .row { display: flex; align-items: center; gap: 10px; }
 
   /* Timer */
-  .ring-wrap { position: relative; width: 280px; height: 280px; margin: 6px auto 16px; }
-  .ring-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-  .ring-track { fill: none; stroke: var(--ring-track); stroke-width: 12; }
-  .ring-fg { fill: none; stroke: url(#ringGrad); stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset .3s linear; }
-  .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  .time-text { font-size: 3.2rem; font-weight: 800; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
-  .mode-text { color: var(--muted); font-weight: 600; font-size: .9rem; text-transform: uppercase; letter-spacing: 2px; }
-  .mode-badges { display: flex; gap: 8px; }
-  .badge { padding: 6px 14px; border-radius: 999px; font-size: .8rem; font-weight: 700; cursor: pointer; border: 1px solid var(--card-border); color: var(--muted); transition: all .2s; background: transparent; }
-  .badge.active-study { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border-color: transparent; }
-  .badge.active-break { background: linear-gradient(135deg, var(--teal), #37d3c0); color: #fff; border-color: transparent; }
-  .controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; }
-  .btn {
-    border: 0; cursor: pointer; border-radius: 12px; padding: 11px 22px; font-weight: 700; font-size: .95rem;
-    transition: all .2s; box-shadow: 0 4px 12px rgba(50,60,120,.15);
-  }
-  .btn:active { transform: scale(.97); }
-  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
-  .btn-primary:hover { filter: brightness(1.08); }
-  .btn-ghost { background: var(--card); color: var(--muted); border: 1px solid var(--card-border); }
-  .btn-ghost:hover { color: var(--text); }
-  .btn-teal { background: linear-gradient(135deg, var(--teal), #37d3c0); color: #fff; }
-  .field { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 130px; }
-  .field label { font-size: .78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
-  .field input {
-    border: 1px solid var(--card-border); background: rgba(255,255,255,.55); color: var(--text); border-radius: 10px;
-    padding: 10px 12px; font-size: 1rem; font-weight: 600; width: 100%;
-  }
-  body.dark .field input { background: rgba(15,22,44,.6); }
-  .field input:focus { outline: 2px solid var(--accent); border-color: transparent; }
-  .checks { display: flex; gap: 18px; margin: 16px 0 4px; font-size: .88rem; color: var(--muted); flex-wrap: wrap; }
-  .checks label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+  .focus-card { display: flex; flex-direction: column; align-items: center; padding: 26px 24px 24px; }
+  .ring-wrap { position: relative; width: min(100%, 282px); aspect-ratio: 1; margin: 21px auto 22px; }
+  .ring-wrap::before { content: ""; position: absolute; inset: 0; border: 1px solid var(--card-border); border-radius: 50%; }
+  .ring-wrap::after { content: ""; position: absolute; inset: 29px; border: 1px solid var(--card-border); border-radius: 50%; pointer-events: none; }
+  .ring-wrap svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring-track, .ring-fg { fill: none; stroke-width: 5; }
+  .ring-track { stroke: var(--ring-track); }
+  .ring-fg { stroke: url(#ringGrad); stroke-linecap: round; transition: stroke-dashoffset .25s linear; }
+  .ring-stop-start { stop-color: var(--accent); }
+  .ring-stop-end { stop-color: var(--accent2); }
+  .focus-card[data-mode="break"] .ring-fg { stroke: var(--break-ring); }
+  .ring-center { position: absolute; inset: 0; display: grid; grid-template-rows: auto auto; place-content: center; text-align: center; }
+  .time-text { font: 400 clamp(2.75rem, 12vw, 4.1rem)/1.12 Georgia, serif; letter-spacing: -.065em; font-variant-numeric: tabular-nums lining-nums; }
+  .mode-text { color: var(--muted); font-size: .75rem; font-weight: 650; letter-spacing: .14em; text-transform: uppercase; }
+  .mode-badges { display: inline-flex; gap: 4px; border-radius: 999px; background: var(--raised); padding: 4px; }
+  .badge { min-width: 77px; padding: 6px 12px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--muted); font-size: .82rem; font-weight: 650; }
+  .badge[aria-pressed="true"] { color: var(--text); border-color: var(--card-border); background: var(--card); }
+  .controls { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .btn { padding: 9px 16px; border: 1px solid transparent; border-radius: 9px; font-size: .875rem; font-weight: 650; }
+  .btn-primary, .btn-teal { background: var(--primary); color: var(--primary-text); min-width: 112px; }
+  .btn-ghost { background: var(--raised); color: var(--text); border-color: var(--card-border); }
+  .btn:hover, .icon-btn:hover { filter: brightness(.94); }
+  .focus-side { display: grid; align-content: start; gap: 18px; }
+  .duration-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 15px 0 13px; }
+  .field { display: grid; gap: 5px; }
+  .field label { color: var(--muted); font-size: .8rem; }
+  .field input, .ses-min, .notes-ta { width: 100%; min-width: 0; border: 1px solid var(--card-border); border-radius: 8px; padding: 8px 10px; background: var(--raised); color: var(--text); }
+  #applyBtn { width: 100%; }
+  .timer-options { width: 100%; border-top: 1px solid var(--card-border); margin-top: 18px; padding-top: 13px; color: var(--muted); font-size: .8rem; }
+  .checks, .vol-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .checks label { display: flex; align-items: center; gap: 5px; }
   .checks input { accent-color: var(--accent); }
-  .vol-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: .88rem; color: var(--muted); }
-  .vol-row input[type=range] { flex: 1; accent-color: var(--accent); }
-  .stat-line { text-align: center; color: var(--muted); font-size: .9rem; margin-top: 10px; }
-  .stat-line b { color: var(--accent); }
-  .days-of-week { display: flex; gap: 8px; margin-top: 16px; }
-  .dow { flex: 1; text-align: center; font-size: .72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
-  .dow-bar { height: 5px; border-radius: 3px; background: var(--ring-track); margin-top: 4px; overflow: hidden; }
-  .dow-bar > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--teal)); border-radius: 3px; }
+  .vol-row { margin-top: 6px; }
+  .vol-row input { flex: 1; min-width: 70px; accent-color: var(--accent); }
+  .stat-line { color: var(--muted); font-size: .83rem; margin-top: 4px; }
+  .stat-line b { color: var(--text); }
+  .days-of-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 14px; }
+  .dow { text-align: center; color: var(--muted); font-size: .72rem; }
+  .dow.current { color: var(--accent); font-weight: 700; }
+  .dow-bar { display: flex; align-items: end; height: 56px; max-width: 32px; margin: 0 auto 5px; border-radius: 4px; background: var(--raised); overflow: hidden; }
+  .dow-bar > span { width: 100%; background: var(--accent); border-radius: 4px; }
 
   /* Calendar */
-  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; gap: 10px; flex-wrap: wrap; }
-  .cal-head h2 { font-size: 1.2rem; }
-  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-  .cal-dow { text-align: center; font-size: .75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; padding: 6px 0; }
-  .day {
-    position: relative; aspect-ratio: 1; border-radius: 12px; background: rgba(255,255,255,.35); border: 1px solid var(--card-border);
-    display: flex; align-items: flex-start; justify-content: flex-start; padding: 7px; cursor: pointer; overflow: hidden; transition: all .2s;
+  .stat-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+  .stat { border: 1px solid var(--card-border); border-radius: 15px; padding: 17px 22px; background: var(--card); }
+  .stat .num { font: 400 clamp(1.3rem, 4vw, 2.15rem)/1.15 Georgia, serif; color: var(--accent); }
+  .stat .lbl { margin-bottom: 4px; font-size: .76rem; color: var(--muted); }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; gap: 8px; }
+  .cal-head h2 { font: 400 clamp(.94rem, 3vw, 1.4rem)/1.2 Georgia, serif; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .cal-dow { padding: 5px 0; text-align: center; color: var(--muted); font-size: .75rem; }
+  .day { position: relative; min-height: 68px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 7px; border: 1px solid var(--card-border); border-radius: 7px; background: var(--raised); color: var(--text); overflow: hidden; }
+  .day:hover { border-color: var(--accent); }
+  .day.other { color: var(--muted); background: var(--card); }
+  .day.today { border-color: var(--accent); }
+  .day-num, .day-min { position: relative; z-index: 1; }
+  .day-num { font-size: .83rem; }
+  .day-min { font-size: .72rem; font-weight: 650; }
+  .day-fill { position: absolute; inset: auto 0 0; background: var(--accent); opacity: .21; }
+  .session-item { display: flex; justify-content: space-between; align-items: center; gap: 7px; padding: 7px 0; border-bottom: 1px solid var(--card-border); font-size: .85rem; }
+  .session-item .t, .muted-note { color: var(--muted); font-size: .82rem; }
+  .ses-min { width: 64px; padding: 5px; }
+  .session-delete { border: 0; background: transparent; color: var(--muted); padding: 5px 8px; }
+  .session-delete:hover { color: var(--danger); }
+  .notes-ta { display: block; min-height: 80px; margin-top: 5px; resize: vertical; }
+  dialog { width: min(440px, calc(100% - 28px)); max-height: calc(100% - 28px); border: 1px solid var(--card-border); border-radius: 16px; padding: 24px; color: var(--text); background: var(--card); box-shadow: var(--shadow); }
+  dialog::backdrop { background: rgba(0,0,0,.54); }
+  dialog h2 { font: 400 1.5rem/1.2 Georgia, serif; }
+  .detail-actions { display: flex; gap: 8px; align-items: center; margin: 15px 0; }
+  .detail-footer { display: flex; justify-content: flex-end; margin-top: 12px; }
+  .toast { visibility: hidden; position: fixed; z-index: 2; left: 50%; bottom: 24px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 10px 16px; border: 1px solid var(--card-border); border-radius: 10px; background: var(--card); box-shadow: var(--shadow); font-size: .9rem; }
+  .toast.show { visibility: visible; }
+  [hidden] { display: none !important; }
+  .header-actions { display: flex; gap: 8px; justify-self: end; align-items: center; }
+  .signin { max-width: 450px; margin: 30px auto; }
+  .signin h1 { font: 400 2.35rem/1.1 Georgia, serif; letter-spacing: -.05em; }
+  .signin form { display: grid; gap: 13px; margin-top: 24px; }
+  .signin-status { min-height: 1.5em; color: var(--muted); font-size: .85rem; margin-top: 12px; }
+  .review { margin: 24px 0 0; }
+  .review blockquote { margin: 8px 0 10px; font: 400 clamp(1.2rem, 3vw, 1.55rem)/1.35 Georgia, serif; }
+  .review figcaption { color: var(--muted); font-size: .85rem; }
+  .review-stars { color: var(--accent); letter-spacing: .15em; }
+  #importHistory { margin-bottom: 14px; }
+  @media (max-width: 760px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    main { padding-top: 30px; }
   }
-  body.dark .day { background: rgba(15,22,44,.4); }
-  .day:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
-  .day.other { opacity: .35; }
-  .day.today { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .day-num { position: relative; z-index: 2; font-size: .85rem; font-weight: 700; }
-  .day-min { position: relative; z-index: 2; align-self: flex-end; font-size: .68rem; font-weight: 700; color: var(--text); background: rgba(255,255,255,.7); border-radius: 6px; padding: 1px 4px; margin-left: auto; }
-  body.dark .day-min { background: rgba(10,16,34,.7); }
-  .day-taskdots { position: absolute; left: 7px; bottom: 7px; display: flex; gap: 3px; z-index: 2; }
-  .tdot { width: 7px; height: 7px; border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(255,255,255,.85); }
-  .day-fill { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, var(--accent), var(--accent2)); border-radius: 0 0 12px 12px; opacity: .35; }
-  .stat-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
-  @media (max-width: 600px) { .stat-cards { grid-template-columns: 1fr 1fr; } }
-  .stat { background: var(--card); border: 1px solid var(--card-border); border-radius: 16px; padding: 16px; box-shadow: var(--shadow); }
-  .stat .num { font-size: 1.5rem; font-weight: 800; color: var(--accent); }
-  .stat .lbl { font-size: .78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
-  .session-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--card-border); font-size: .9rem; }
-  .session-item:last-child { border-bottom: 0; }
-  .session-item .t { color: var(--muted); font-size: .8rem; }
-  .notes-ta { width: 100%; min-height: 90px; border: 1px solid var(--card-border); border-radius: 10px; padding: 10px; background: rgba(255,255,255,.5); color: var(--text); font-family: inherit; font-size: .9rem; resize: vertical; margin-top: 10px; }
-  body.dark .notes-ta { background: rgba(15,22,44,.5); }
-  .notes-ta:focus { outline: 2px solid var(--accent); }
-
-  /* Tasks */
-  .task-form { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
-  .task-form input[type=text] { flex: 1; min-width: 190px; border: 1px solid var(--card-border); background: rgba(255,255,255,.55); color: var(--text); border-radius: 10px; padding: 10px 12px; font-size: .95rem; }
-  body.dark .task-form input[type=text] { background: rgba(15,22,44,.6); }
-  .task-form input[type=text]:focus { outline: 2px solid var(--accent); border-color: transparent; }
-  .task-form input[type=date], .task-form select { border: 1px solid var(--card-border); background: var(--card); color: var(--text); border-radius: 10px; padding: 10px 10px; font-size: .9rem; font-family: inherit; }
-  .task-group-title { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 16px 0 8px; }
-  .task-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.4); border: 1px solid var(--card-border); border-left: 4px solid var(--pr); margin-bottom: 8px; animation: fade .3s ease; }
-  body.dark .task-item { background: rgba(15,22,44,.4); }
-  .task-item input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
-  .task-text { flex: 1; font-size: .95rem; word-break: break-word; }
-  .task-item.done .task-text { text-decoration: line-through; color: var(--muted); }
-  .task-date { font-size: .74rem; color: var(--muted); background: var(--ring-track); padding: 3px 9px; border-radius: 999px; font-weight: 700; flex-shrink: 0; }
-  .task-date.overdue { color: #fff; background: var(--danger); }
-  .task-del { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 1rem; padding: 4px 8px; border-radius: 8px; flex-shrink: 0; }
-  .task-del:hover { color: var(--danger); background: rgba(224,93,109,.14); }
-  .muted-note { color: var(--muted); font-size: .88rem; }
-  .ses-min { width: 56px; padding: 4px 6px; border: 1px solid var(--card-border); border-radius: 8px; background: rgba(255,255,255,.6); color: var(--text); font-weight: 700; }
-  body.dark .ses-min { background: rgba(15,22,44,.6); }
-
-  /* Mindfulness */
-  .breath-holder { display: flex; flex-direction: column; align-items: center; padding: 10px 0 0; }
-  .breath-outer { width: 260px; height: 260px; border-radius: 50%; display: flex; align-items: center; justify-content: center; position: relative; }
-  .breath-outer::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px dashed var(--ring-track); animation: spin 40s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .breath-orb { width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--accent2), var(--accent)); box-shadow: 0 0 60px rgba(91,110,225,.55); transform: scale(.35); transition: box-shadow .5s ease; }
-  .breath-label { margin-top: 20px; font-size: 1.15rem; font-weight: 800; min-height: 1.4em; }
-  .breath-sub { color: var(--muted); font-size: .85rem; margin-top: 4px; }
-  .patterns { display: flex; gap: 8px; justify-content: center; margin: 18px 0 6px; flex-wrap: wrap; }
-  .pattern-btn { border: 1px solid var(--card-border); background: transparent; color: var(--muted); padding: 8px 14px; border-radius: 999px; font-weight: 700; font-size: .85rem; cursor: pointer; transition: all .2s; }
-  .pattern-btn.active { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border-color: transparent; }
-  .mind-extra { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 22px; }
-  @media (max-width: 700px) { .mind-extra { grid-template-columns: 1fr; } }
-  .ambient-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .sound-toggle {
-    width: 56px; height: 30px; border-radius: 999px; border: 0; cursor: pointer; position: relative; background: var(--ring-track); transition: all .25s;
+  @media (max-width: 480px) {
+    .header-inner { grid-template-columns: 1fr auto; gap: 10px; min-height: auto; padding: 12px 16px; }
+    nav { grid-row: 2; grid-column: 1 / -1; }
+    nav button { flex: 1; }
+    main { padding: 25px 14px 40px; }
+    .page-heading { flex-wrap: wrap; gap: 4px 10px; margin-bottom: 17px; }
+    .card { padding: 16px; border-radius: 12px; }
+    .stat-cards, .cal-grid { gap: 4px; }
+    .stat { padding: 10px 7px; }
+    .cal-head .row { gap: 4px; }
+    .cal-head .icon-btn { width: 32px; height: 36px; }
+    .day { min-height: 48px; padding: 4px 2px; }
+    .day-min { font-size: .63rem; line-height: 1.1; }
   }
-  .sound-toggle.on { background: linear-gradient(135deg, var(--teal), #37d3c0); }
-  .sound-toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: all .25s; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
-  .sound-toggle.on::after { left: 29px; }
-  .mind-quote { font-style: italic; color: var(--muted); font-size: .92rem; line-height: 1.6; }
-  .toast {
-    position: fixed; left: 50%; bottom: 30px; transform: translate(-50%, 80px); background: var(--card); border: 1px solid var(--card-border);
-    color: var(--text); padding: 13px 22px; border-radius: 14px; box-shadow: var(--shadow); font-weight: 600; z-index: 50; transition: transform .35s ease; backdrop-filter: blur(8px);
-  }
-  .toast.show { transform: translate(-50%, 0); }
-  .sync-note { font-size: .8rem; color: var(--muted); background: var(--ring-track); border-radius: 10px; padding: 10px 12px; line-height: 1.5; margin-bottom: 14px; }
-  .sync-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-  .sync-actions .btn { flex: 1; min-width: 150px; }
-  .sync-status { color: var(--muted); font-size: .9rem; min-height: 1.2em; margin-top: 12px; }
+  @media (prefers-reduced-motion: reduce) { .ring-fg { transition: none; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="brand"><span class="dot"></span> StudyFlow</div>
-  <nav>
-    <button class="tab-btn active" data-tab="timer">Timer</button>
-    <button class="tab-btn" data-tab="calendar">Calendar</button>
-    <button class="tab-btn" data-tab="tasks">Tasks</button>
-    <button class="tab-btn" data-tab="mind">Mindfulness</button>
-  </nav>
-  <button class="icon-btn" id="gsBtn" title="Google Sheets sync">📊</button>
-  <button class="icon-btn" id="syncBtn" title="Backup / sync to GitHub">☁️</button>
-  <button class="icon-btn" id="themeBtn" title="Toggle theme">🌙</button>
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">✳</span>Sudyflow</div>
+    <nav id="workspaceNav" aria-label="Workspace" hidden>
+      <button type="button" class="tab-btn active" data-tab="timer" aria-current="page">Timer</button>
+      <button type="button" class="tab-btn" data-tab="calendar">Calendar</button>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="btn btn-ghost" id="signOutBtn" hidden>Sign out</button>
+      <button type="button" class="icon-btn" id="themeBtn" aria-label="Toggle dark mode" title="Toggle dark mode" aria-pressed="true"><span id="themeIcon" aria-hidden="true">☀</span></button>
+    </div>
+  </div>
 </header>
 
 <main>
+  <section class="card signin" id="signInPanel" aria-labelledby="signInTitle">
+    <h1 id="signInTitle">Sign in</h1>
+    <form id="signInForm">
+      <div class="field"><label for="signInEmail">Email</label><input id="signInEmail" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="signInPassword">Password</label><input id="signInPassword" type="password" autocomplete="current-password" required></div>
+      <button class="btn btn-primary" id="signInBtn" disabled>Sign in</button>
+    </form>
+    <p class="signin-status" id="signInStatus" role="status">Checking your session…</p>
+  </section>
+  <div id="workspace" hidden>
+  <div class="page-heading">
+    <h1 id="pageTitle">Focus timer</h1>
+    <time id="workspaceDate"></time>
+  </div>
+  <button class="btn btn-ghost" id="importHistory" type="button" hidden>Import study history from this browser</button>
   <!-- ============ TIMER ============ -->
   <section class="tab active" id="tab-timer">
     <div class="grid grid-2">
-      <div class="card">
-        <h2>Focus Timer</h2>
-        <p class="sub">Study hard, then genuinely rest.</p>
-        <div style="display:flex; justify-content:center; margin-bottom:14px;">
-          <div class="mode-badges">
-            <button class="badge active-study" id="modeStudy">📘 Study</button>
-            <button class="badge" id="modeBreak">☕ Break</button>
-          </div>
+      <div class="card focus-card" id="focusCard" data-mode="study">
+        <div class="mode-badges" role="group" aria-label="Timer mode">
+          <button class="badge" id="modeStudy" aria-pressed="true">Study</button>
+          <button class="badge" id="modeBreak" aria-pressed="false">Break</button>
         </div>
         <div class="ring-wrap">
-          <svg viewBox="0 0 280 280">
+          <svg viewBox="0 0 280 280" aria-hidden="true">
             <defs>
               <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#5b6ee1"/>
-                <stop offset="100%" stop-color="#8f7ff0"/>
+                <stop offset="0%" class="ring-stop-start"/>
+                <stop offset="100%" class="ring-stop-end"/>
               </linearGradient>
             </defs>
             <circle class="ring-track" cx="140" cy="140" r="124"/>
             <circle class="ring-fg" id="ringFg" cx="140" cy="140" r="124"/>
           </svg>
           <div class="ring-center">
-            <div class="time-text" id="timeText">25:00</div>
+            <div class="time-text" id="timeText" role="timer">25:00</div>
             <div class="mode-text" id="modeText">Study</div>
           </div>
         </div>
@@ -248,34 +233,40 @@
           <button class="btn btn-ghost" id="resetBtn">⟲ Reset</button>
           <button class="btn btn-ghost" id="skipBtn">⏭ Skip</button>
         </div>
-        <div class="checks">
-          <label><input type="checkbox" id="autoBreak" checked> Auto-start break</label>
-          <label><input type="checkbox" id="autoStudy" checked> Auto-start next study</label>
-          <label><input type="checkbox" id="soundOn" checked> Sound</label>
+        <div class="timer-options">
+          <div class="checks">
+            <label><input type="checkbox" id="autoBreak" checked> Auto-start break</label>
+            <label><input type="checkbox" id="autoStudy" checked> Auto-start next study</label>
+            <label><input type="checkbox" id="soundOn" checked> Sound</label>
+          </div>
+          <div class="vol-row">
+            <label for="volSlider">Volume</label>
+            <input type="range" id="volSlider" min="0" max="100" value="80">
+            <span id="volLabel">80%</span>
+          </div>
         </div>
-        <div class="vol-row">
-          <span>🔊 Volume</span>
-          <input type="range" id="volSlider" min="0" max="100" value="80">
-          <span id="volLabel">80%</span>
-        </div>
-        <p class="stat-line" id="todayStats">No sessions yet today.</p>
       </div>
 
-      <div class="card">
-        <h2>Session Settings</h2>
-        <p class="sub">Saved automatically on your device.</p>
-        <div class="grid-2-even" style="gap:14px; margin-bottom:18px;">
-          <div class="field">
-            <label for="studyMin">Study (minutes)</label>
-            <input type="number" id="studyMin" min="1" max="180" value="25">
+      <div class="focus-side">
+        <div class="card">
+          <h2>Session settings</h2>
+          <div class="duration-fields">
+            <div class="field">
+              <label for="studyMin">Study (minutes)</label>
+              <input type="number" id="studyMin" min="1" max="180" value="25">
+            </div>
+            <div class="field">
+              <label for="breakMin">Break (minutes)</label>
+              <input type="number" id="breakMin" min="1" max="60" value="5">
+            </div>
           </div>
-          <div class="field">
-            <label for="breakMin">Break (minutes)</label>
-            <input type="number" id="breakMin" min="1" max="60" value="5">
-          </div>
+          <button class="btn btn-ghost" id="applyBtn">Apply durations</button>
         </div>
-        <button class="btn btn-teal" id="applyBtn" style="width:100%;">Apply to Timer</button>
-        <div class="days-of-week" id="weekBars"></div>
+        <div class="card">
+          <h2>This week</h2>
+          <p class="stat-line" id="todayStats">No sessions yet today.</p>
+          <div class="days-of-week" id="weekBars" aria-label="Study time by day"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -290,9 +281,9 @@
     <div class="card">
       <div class="cal-head">
         <div class="row">
-          <button class="icon-btn" id="prevMonth">←</button>
+          <button class="icon-btn" id="prevMonth" aria-label="Previous month">←</button>
           <h2 id="monthLabel">August 2026</h2>
-          <button class="icon-btn" id="nextMonth">→</button>
+          <button class="icon-btn" id="nextMonth" aria-label="Next month">→</button>
         </div>
         <button class="btn btn-ghost" id="todayBtn">Today</button>
       </div>
@@ -300,94 +291,48 @@
     </div>
   </section>
 
-  <!-- ============ TASKS ============ -->
-  <section class="tab" id="tab-tasks">
-    <div class="stat-cards" style="grid-template-columns:repeat(3,1fr);">
-      <div class="stat"><div class="lbl">Open tasks</div><div class="num" id="openCount">0</div></div>
-      <div class="stat"><div class="lbl">Due today</div><div class="num" id="dueToday">0</div></div>
-      <div class="stat"><div class="lbl">Completed</div><div class="num" id="doneCount">0</div></div>
-    </div>
-    <div class="card">
-      <h2>To-Do List</h2>
-      <p class="sub">Add tasks, attach a date, and they'll show up on your calendar.</p>
-      <div class="task-form">
-        <input type="text" id="taskText" placeholder="What do you need to do?" maxlength="120">
-        <input type="date" id="taskDate" title="Due date (optional)">
-        <select id="taskPriority" title="Priority">
-          <option value="low">Low</option>
-          <option value="med" selected>Medium</option>
-          <option value="high">High</option>
-        </select>
-        <button class="btn btn-primary" id="taskAdd">+ Add</button>
-      </div>
-      <div id="taskList"></div>
-      <div style="display:flex;justify-content:flex-end;margin-top:14px;">
-        <button class="btn btn-ghost" id="clearDone">Clear completed</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ MINDFULNESS ============ -->
-  <section class="tab" id="tab-mind">
-    <div class="grid grid-2">
-      <div class="card">
-        <h2>Breathing Exercise</h2>
-        <p class="sub">Let the circle guide your breath.</p>
-        <div class="breath-holder">
-          <div class="breath-outer">
-            <div class="breath-orb" id="breathOrb"></div>
-          </div>
-          <div class="breath-label" id="breathLabel">Ready?</div>
-          <div class="breath-sub" id="breathSub">Press start and follow the circle</div>
-        </div>
-        <div class="patterns" id="patternBtns"></div>
-        <div style="text-align:center; margin-top:10px;">
-          <button class="btn btn-primary" id="breathStart">▶ Begin</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Mindful Space</h2>
-        <p class="sub">Small rituals to reset your mind.</p>
-        <div class="ambient-wrap" style="margin-bottom:18px;">
-          <button class="sound-toggle" id="ambientBtn" title="Ambient sound"></button>
-          <span>Ambient rain sound <span style="color:var(--muted);font-size:.8rem;">(soothing focus)</span></span>
-        </div>
-        <div style="margin-bottom:18px;">
-          <label style="font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;">Today's intention</label>
-          <textarea class="notes-ta" id="intention" placeholder="e.g. I will stay curious and kind to myself today." style="min-height:70px;"></textarea>
-        </div>
-        <div style="margin-bottom:6px;">
-          <label style="font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;">Gratitude</label>
-          <textarea class="notes-ta" id="gratitude" placeholder="Write three things you're grateful for..."></textarea>
-        </div>
-        <p class="mind-quote">“Almost everything will work again if you unplug it for a few minutes — including you.”</p>
-      </div>
-    </div>
-  </section>
+  <figure class="card review" aria-label="Customer review">
+    <div class="review-stars" aria-label="5 out of 5 stars">★★★★★</div>
+    <blockquote>“Five stars to Sudyflow and the developers! Great for medical exams!!”</blockquote>
+    <figcaption>Avni Tambi</figcaption>
+  </figure>
+  </div>
 </main>
 
-<div class="toast" id="toast"></div>
+<dialog id="dayModal" aria-labelledby="dayDetailTitle">
+  <h2 id="dayDetailTitle"></h2>
+  <p class="stat-line" id="dayDetailTotal"></p>
+  <div id="dayDetailList" style="max-height:180px;overflow:auto;"></div>
+  <div class="detail-actions">
+    <input class="ses-min" type="number" id="addSesMin" min="1" max="600" value="25" aria-label="Session duration in minutes">
+    <button class="btn btn-ghost" id="addSesBtn">Add session</button>
+  </div>
+  <label class="muted-note" for="dayNotes">Day notes</label>
+  <textarea class="notes-ta" id="dayNotes"></textarea>
+  <form method="dialog" class="detail-footer"><button class="btn btn-ghost">Close</button></form>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
 const KEY_PROGRESS = "studyflow.progress.v1";
 const KEY_SETTINGS = "studyflow.settings.v1";
-const KEY_MIND = "studyflow.mind.v1";
-const KEY_TASKS = "studyflow.tasks.v1";
+const DEFAULT_SETTINGS = { study: 25, brk: 5, autoBreak: true, autoStudy: true, sound: true, volume: 0.8 };
 
 /* ---------------- Storage helpers ---------------- */
-let progress = loadJSON(KEY_PROGRESS) || {};
-let settings = loadJSON(KEY_SETTINGS) || { study: 25, brk: 5, autoBreak: true, autoStudy: true, sound: true, volume: 0.8 };
-let mind = loadJSON(KEY_MIND) || { intention: "", gratitude: "" };
-let tasks = loadJSON(KEY_TASKS) || [];
+let accountId = null;
+let progress = {};
+let settings = { ...DEFAULT_SETTINGS };
 
 function loadJSON(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
-function save() { localStorage.setItem(KEY_PROGRESS, JSON.stringify(progress)); localStorage.setItem(KEY_SETTINGS, JSON.stringify(settings)); localStorage.setItem(KEY_MIND, JSON.stringify(mind)); }
-function saveTasks() { localStorage.setItem(KEY_TASKS, JSON.stringify(tasks)); }
-function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
-function fmtDate(d) { const [y, mo, dd] = d.split("-"); const dt = new Date(y, +mo-1, +dd); return dt.toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
+function accountKey(key) { return key + "." + accountId; }
+function save() {
+  if (!accountId) return;
+  localStorage.setItem(accountKey(KEY_PROGRESS), JSON.stringify(progress));
+  localStorage.setItem(accountKey(KEY_SETTINGS), JSON.stringify(settings));
+}
 function keyOf(d) { return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
 function todayKey() { return keyOf(new Date()); }
 function fmt(mins) { if (mins < 60) return mins + "m"; const h = Math.floor(mins/60); const m = mins%60; return m ? h + "h " + m + "m" : h + "h"; }
@@ -403,46 +348,60 @@ function toast(msg) {
 let audioCtx = null;
 function ctx() {
   if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
-  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  if (audioCtx && (audioCtx.state === "suspended" || audioCtx.state === "interrupted")) {
+    audioCtx.resume().catch(() => {});
+  }
   return audioCtx;
 }
-let pendingChimes = [];
-function chime(mode) {
-  if (!settings.sound) return;
-  const ac = ctx(); if (!ac) return;
-  playChime(ac, mode, ac.currentTime);
-}
+let scheduledChime = [];
+let chimeStartsAt = null;
+let missedChimeMode = null;
 function scheduleEndChime(mode, endsAtMs) {
-  if (!settings.sound) return;
+  const volume = settings.volume ?? 0.8;
+  if (!settings.sound || volume <= 0) return;
   const ac = ctx(); if (!ac) return;
   const delay = Math.max(0, (endsAtMs - Date.now()) / 1000);
-  playChime(ac, mode, ac.currentTime + delay);
+  const start = ac.currentTime + delay;
+  chimeStartsAt = start;
+  scheduledChime = createChime(ac, mode, start, volume);
 }
-function playChime(ac, mode, t0) {
-  if (mode === "study") {
-    const notes = [523.25, 659.25, 783.99, 1046.5];
-    for (let rep = 0; rep < 3; rep++) notes.forEach((f, i) => tone(ac, f, t0 + rep * 1.15 + i * 0.16, 1.0));
-  } else {
-    const notes = [392.0, 493.88];
-    for (let rep = 0; rep < 3; rep++) notes.forEach((f, i) => tone(ac, f, t0 + rep * 1.15 + i * 0.22, 1.4));
+function createChime(ac, mode, start, volume) {
+  const notesToPlay = [];
+  const notes = mode === "study" ? [523.25, 659.25, 783.99, 1046.5] : [392.0, 493.88];
+  const spacing = mode === "study" ? 0.16 : 0.26;
+  const phraseCount = 4;
+  const phraseSpacing = 1.2;
+  const totalLength = 5;
+  const noteLength = totalLength - ((phraseCount - 1) * phraseSpacing + (notes.length - 1) * spacing);
+  for (let phrase = 0; phrase < phraseCount; phrase++) {
+    notes.forEach((frequency, i) => {
+      const at = start + phrase * phraseSpacing + i * spacing;
+      notesToPlay.push(tone(ac, frequency, at, noteLength, volume));
+    });
   }
+  return notesToPlay;
 }
-function cancelScheduledChimes() {
-  pendingChimes.forEach(o => { try { o.stop(); } catch (e) {} });
-  pendingChimes = [];
+function cancelScheduledChime() {
+  scheduledChime.forEach(o => { try { o.stop(); } catch (e) {} });
+  scheduledChime = [];
+  chimeStartsAt = null;
 }
-function tone(ac, freq, t, dur) {
+function rescheduleChime() {
+  cancelScheduledChime();
+  if (!settings.sound || settings.volume === 0) missedChimeMode = null;
+  if (timer.running && timer.endsAt > Date.now()) scheduleEndChime(timer.mode, timer.endsAt);
+}
+function tone(ac, freq, t, dur, volume) {
   const o = ac.createOscillator(), g = ac.createGain();
   o.type = "sine"; o.frequency.value = freq;
-  const vol = 0.55 * (typeof settings.volume === "number" ? settings.volume : 0.8);
+  const vol = 0.55 * volume;
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
   g.gain.setValueAtTime(vol, t + dur * 0.55);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g); g.connect(ac.destination);
-  pendingChimes.push(o);
-  o.onended = () => { const i = pendingChimes.indexOf(o); if (i >= 0) pendingChimes.splice(i, 1); };
   o.start(t); o.stop(t + dur + 0.05);
+  return o;
 }
 function notify(title, body) {
   if (!("Notification" in window)) return;
@@ -463,9 +422,9 @@ const C = 2 * Math.PI * 124;
 
 function setModeUI(mode) {
   timer.mode = mode;
-  $("modeStudy").classList.toggle("active-study", mode === "study");
-  $("modeBreak").classList.toggle("active-break", mode === "break");
-  $("modeStudy").classList.remove("active-break"); $("modeBreak").classList.remove("active-study");
+  $("focusCard").dataset.mode = mode;
+  $("modeStudy").setAttribute("aria-pressed", String(mode === "study"));
+  $("modeBreak").setAttribute("aria-pressed", String(mode === "break"));
   $("modeText").textContent = mode === "study" ? "Study" : "Break";
 }
 function setMode(mode, silent) {
@@ -481,21 +440,21 @@ function updateRing() {
   const frac = timer.total > 0 ? timer.timeLeft / timer.total : 0;
   $("ringFg").style.strokeDasharray = C;
   $("ringFg").style.strokeDashoffset = C * (1 - frac);
-  updateWeekBars();
 }
 function persistTimer() {
+  if (!accountId) return;
   const s = { mode: timer.mode, running: timer.running, total: timer.total };
   if (timer.running && timer.endsAt) s.endsAt = timer.endsAt;
   else s.timeLeft = timer.timeLeft;
-  localStorage.setItem(KEY_TIMER, JSON.stringify(s));
+  localStorage.setItem(accountKey(KEY_TIMER), JSON.stringify(s));
 }
 function tick() {
   if (!timer.endsAt) return;
   timer.timeLeft = Math.max(0, Math.ceil((timer.endsAt - Date.now()) / 1000));
   updateTime(); updateRing(); persistTimer();
-  if (timer.timeLeft <= 0) phaseComplete();
+  if (timer.timeLeft <= 0) phaseComplete(true);
 }
-function phaseComplete() {
+function phaseComplete(completed = false) {
   const wasVisible = !document.hidden;
   const done = timer.mode;
   let next, auto;
@@ -513,7 +472,15 @@ function phaseComplete() {
     next = "study"; auto = settings.autoStudy && lastStudyRecorded;
   }
   const wasRunning = timer.running;
-  cancelScheduledChimes();
+  // The completed phase's chime was scheduled when its timer started.
+  if (completed && document.hidden && chimeStartsAt !== null
+    && (audioCtx.state !== "running" || chimeStartsAt - audioCtx.currentTime > 0.35)) {
+    missedChimeMode = done;
+    cancelScheduledChime();
+  } else if (completed) {
+    scheduledChime = [];
+    chimeStartsAt = null;
+  } else cancelScheduledChime();
   setMode(next, true);
   timer.timeLeft = timer.total;
   if (auto && wasRunning) {
@@ -524,8 +491,9 @@ function phaseComplete() {
     start();
   } else {
     stopInterval();
-    updateTime();
+    updateTime(); updateRing();
   }
+  persistTimer();
   updateTodayStats();
 }
 function stopInterval() {
@@ -535,7 +503,7 @@ function stopInterval() {
 }
 function start() {
   if (timer.iv) return;
-  cancelScheduledChimes();
+  cancelScheduledChime();
   timer.running = true;
   timer.endsAt = Date.now() + Math.max(1, timer.timeLeft) * 1000;
   scheduleEndChime(timer.mode, timer.endsAt);
@@ -547,7 +515,7 @@ function start() {
 }
 function pause() {
   if (timer.running && timer.endsAt) timer.timeLeft = Math.max(0, Math.ceil((timer.endsAt - Date.now()) / 1000));
-  cancelScheduledChimes();
+  cancelScheduledChime();
   stopInterval();
   persistTimer();
 }
@@ -604,7 +572,31 @@ $("resetBtn").addEventListener("click", () => { pause(); timer.timeLeft = totalF
 $("skipBtn").addEventListener("click", () => { if (timer.running || confirm("Skip to the next phase?")) phaseComplete(); });
 $("modeStudy").addEventListener("click", () => { pause(); setMode("study"); });
 $("modeBreak").addEventListener("click", () => { pause(); setMode("break"); });
-document.addEventListener("visibilitychange", () => { if (!document.hidden && timer.running && timer.endsAt) tick(); });
+function reconcileTimer() {
+  if (document.hidden || (!missedChimeMode && !timer.running)) return;
+  const ac = ctx();
+  if (ac && missedChimeMode && settings.sound && (settings.volume ?? 0.8) > 0) {
+    createChime(ac, missedChimeMode, ac.currentTime, settings.volume ?? 0.8);
+    missedChimeMode = null;
+  }
+  if (!timer.running || !timer.endsAt) return;
+  const endsAt = timer.endsAt;
+  if (ac && chimeStartsAt !== null) {
+    const audioRemaining = chimeStartsAt - ac.currentTime;
+    const wallRemaining = (endsAt - Date.now()) / 1000;
+    // A suspended audio clock can drift from the wall clock while the page is away.
+    if (audioRemaining > 0.35 && Math.abs(audioRemaining - wallRemaining) > 0.35) {
+      cancelScheduledChime();
+      scheduleEndChime(timer.mode, endsAt);
+    }
+  }
+  tick();
+}
+document.addEventListener("visibilitychange", reconcileTimer);
+document.addEventListener("pointerdown", reconcileTimer);
+document.addEventListener("keydown", reconcileTimer);
+window.addEventListener("pageshow", reconcileTimer);
+window.addEventListener("focus", reconcileTimer);
 
 $("studyMin").addEventListener("change", (e) => { settings.study = clamp(+e.target.value || 25, 1, 180); save(); });
 $("breakMin").addEventListener("change", (e) => { settings.brk = clamp(+e.target.value || 5, 1, 60); save(); });
@@ -617,11 +609,11 @@ $("applyBtn").addEventListener("click", () => {
 });
 $("autoBreak").addEventListener("change", (e) => { settings.autoBreak = e.target.checked; save(); });
 $("autoStudy").addEventListener("change", (e) => { settings.autoStudy = e.target.checked; save(); });
-$("soundOn").addEventListener("change", (e) => { settings.sound = e.target.checked; save(); });
+$("soundOn").addEventListener("change", (e) => { settings.sound = e.target.checked; save(); rescheduleChime(); });
 $("volSlider").addEventListener("input", (e) => {
   settings.volume = (+e.target.value) / 100;
   $("volLabel").textContent = e.target.value + "%";
-  save();
+  save(); rescheduleChime();
 });
 function requestNotify() { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {}); }
 
@@ -629,21 +621,21 @@ function recordSession(mins) {
   const k = todayKey();
   const d = progress[k] || { minutes: 0, count: 0, sessions: [], notes: "" };
   d.minutes += mins; d.count++; d.sessions.push({ m: mins, t: Date.now() });
-  progress[k] = d; save(); scheduleAutoSync();
+  progress[k] = d; save();
 }
 function todayMinutes() { return (progress[todayKey()] || {}).minutes || 0; }
 function updateTodayStats() {
   const tm = todayMinutes();
   $("todayStats").innerHTML = tm
-    ? "Today: <b>" + fmt(tm) + "</b> studied · <b>" + (progress[todayKey()].count) + "</b> session(s) — keep it up!"
-    : "No sessions yet today. Press Start when ready.";
+    ? "<b>" + fmt(tm) + "</b> studied today"
+    : "No study time logged today.";
   updateWeekBars();
 }
 
 /* ---------------- Week bars ---------------- */
 function updateWeekBars() {
   const wrap = $("weekBars"); if (!wrap) return;
-  const days = ["M","T","W","T","F","S","S"];
+  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const today = new Date();
   const dow = (today.getDay() + 6) % 7; // Mon=0
   const start = new Date(today); start.setDate(today.getDate() - dow);
@@ -652,7 +644,9 @@ function updateWeekBars() {
   for (let i = 0; i < 7; i++) { const d = new Date(start); d.setDate(start.getDate()+i); const m = (progress[keyOf(d)] || {}).minutes || 0; mins.push(m); max = Math.max(max, m); }
   wrap.innerHTML = days.map((d, i) => {
     const pct = Math.round((mins[i] / max) * 100);
-    return '<div class="dow">' + d + '<div class="dow-bar"><div style="width:' + pct + '%"></div></div></div>';
+    const label = d + " · " + fmt(mins[i]);
+    return '<div class="dow' + (i === dow ? ' current' : '') + '" title="' + label + '" aria-label="' + label + '">'
+      + '<div class="dow-bar" aria-hidden="true"><span style="height:' + pct + '%"></span></div>' + d + '</div>';
   }).join("");
 }
 
@@ -688,7 +682,8 @@ function renderCalendar() {
   $("calGrid").innerHTML = html;
 
   $("monthTotal").textContent = fmt(monthMinutes(y, m));
-  $("streakNum").textContent = calcStreak() + " day" + (calcStreak() === 1 ? "" : "s");
+  const streak = calcStreak();
+  $("streakNum").textContent = streak + " day" + (streak === 1 ? "" : "s");
   $("allTime").textContent = fmt(allMinutes());
 }
 function dayCell(num, date, other, today) {
@@ -696,16 +691,13 @@ function dayCell(num, date, other, today) {
   const rec = progress[k];
   const mins = rec ? rec.minutes : 0;
   const pct = mins ? Math.max(8, Math.round((mins / (monthMax || 1)) * 100)) : 0;
-  const openTasks = tasks.filter(t => t.date === k && !t.done).slice(0, 4);
-  const dots = openTasks.length
-    ? '<span class="day-taskdots">' + openTasks.map(t => '<span class="tdot" style="background:' + prColor(t.priority) + '"></span>').join("") + '</span>'
-    : "";
-  return '<div class="day' + (other ? " other" : "") + (today ? " today" : "") + '" data-k="' + k + '">'
+  const label = date.toLocaleDateString(undefined, { month: "long", day: "numeric" }) + (mins ? ", " + fmt(mins) + " studied" : "");
+  return '<button type="button" class="day' + (other ? " other" : "") + (today ? " today" : "")
+    + '" data-k="' + k + '" aria-label="' + label + '"' + (today ? ' aria-current="date"' : '') + '>'
     + '<span class="day-num">' + num + '</span>'
     + (mins ? '<span class="day-min">' + fmt(mins) + '</span>' : '')
-    + (mins ? '<div class="day-fill" style="height:' + pct + '%"></div>' : '')
-    + dots
-    + "</div>";
+    + (mins ? '<span class="day-fill" aria-hidden="true" style="height:' + Math.min(100, pct) + '%"></span>' : '')
+    + "</button>";
 }
 let monthMax = 1;
 function monthMinutes(y, m) {
@@ -731,52 +723,36 @@ $("calGrid").addEventListener("click", (e) => {
   renderDayDialog();
   $("dayModal").showModal();
 });
-$("prevMonth").addEventListener("click", () => { calView.setMonth(calView.getMonth()-1); renderCalendar(); });
-$("nextMonth").addEventListener("click", () => { calView.setMonth(calView.getMonth()+1); renderCalendar(); });
+function moveMonth(offset) {
+  calView = new Date(calView.getFullYear(), calView.getMonth() + offset, 1);
+  renderCalendar();
+}
+$("prevMonth").addEventListener("click", () => moveMonth(-1));
+$("nextMonth").addEventListener("click", () => moveMonth(1));
 $("todayBtn").addEventListener("click", () => { calView = new Date(); renderCalendar(); });
 
 /* Day detail dialog */
-const dialogHTML = '<dialog id="dayModal" style="border:1px solid var(--card-border);border-radius:18px;padding:22px;max-width:420px;width:92%;background:var(--bg1);color:var(--text);box-shadow:var(--shadow);">'
-  + '<h2 style="font-size:1.05rem;margin-bottom:4px;" id="dayDetailTitle"></h2>'
-  + '<p style="color:var(--muted);font-size:.9rem;margin-bottom:12px;" id="dayDetailTotal"></p>'
-  + '<div id="dayDetailList" style="max-height:180px;overflow:auto;"></div>'
-  + '<div style="display:flex;gap:8px;align-items:center;margin-top:10px;">'
-  + '<input type="number" id="addSesMin" min="1" max="600" value="25" style="width:72px;padding:8px;border:1px solid var(--card-border);border-radius:10px;background:rgba(255,255,255,.55);color:var(--text);font-weight:600;">'
-  + '<button class="btn btn-ghost" id="addSesBtn">+ Add session</button>'
-  + '<span style="font-size:.75rem;color:var(--muted);">edit the minutes or ✕ to remove</span>'
-  + '</div>'
-  + '<div class="task-group-title" style="margin:16px 0 8px;">Tasks</div>'
-  + '<div id="dayTaskList"></div>'
-  + '<textarea class="notes-ta" id="dayNotes" placeholder="Notes for this day..."></textarea>'
-  + '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px;">'
-  + '<button class="btn btn-ghost" onclick="document.getElementById(\'dayModal\').close()">Close</button>'
-  + "</div></dialog>";
-document.body.insertAdjacentHTML("beforeend", dialogHTML);
 let dayDialogKey = null;
 function renderDayDialog() {
   if (!dayDialogKey) return;
   const k = dayDialogKey;
   const rec = progress[k] || {};
-  const dateStr = new Date(k).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  const dateStr = new Date(k + "T00:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
   const list = (rec.sessions || []).map((s, idx) =>
-    '<div class="session-item"><span>📘 <input class="ses-min" type="number" min="1" max="600" value="' + s.m + '" onchange="editSessionMin(\'' + k + '\',' + idx + ',this.value)"> min</span>'
+    '<div class="session-item"><span><input class="ses-min" type="number" aria-label="Session duration in minutes" min="1" max="600" value="' + s.m + '" onchange="editSessionMin(\'' + k + '\',' + idx + ',this.value)"> min</span>'
     + '<span class="t">' + new Date(s.t).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) + '</span>'
-    + '<button class="task-del" title="Delete session" onclick="delSession(\'' + k + '\',' + idx + ')">✕</button></div>').join("");
+    + '<button class="session-delete" title="Delete session" aria-label="Delete session" onclick="delSession(\'' + k + '\',' + idx + ')">✕</button></div>').join("");
   const total = rec.minutes || 0;
   $("dayDetailTitle").textContent = dateStr;
   $("dayDetailTotal").textContent = total ? "Studied " + fmt(total) : "No study recorded";
   $("dayDetailList").innerHTML = list || '<div class="muted-note">Nothing recorded this day.</div>';
-  const dl = tasks.filter(t => t.date === k);
-  $("dayTaskList").innerHTML = dl.length
-    ? dl.map(t => taskRow(t, false)).join("")
-    : '<div class="muted-note">No tasks scheduled for this day.</div>';
   $("dayNotes").value = rec.notes || "";
   $("dayNotes").dataset.k = k;
 }
 $("dayNotes").addEventListener("input", () => {
   const k = $("dayNotes").dataset.k; if (!k) return;
   const rec = progress[k] || { minutes: 0, count: 0, sessions: [], notes: "" };
-  rec.notes = $("dayNotes").value; progress[k] = rec; save(); scheduleAutoSync();
+  rec.notes = $("dayNotes").value; progress[k] = rec; save();
 });
 $("dayModal").addEventListener("click", (e) => { if (e.target === $("dayModal")) $("dayModal").close(); });
 
@@ -792,402 +768,205 @@ function editSessionMin(k, idx, val) {
   const s = (rec.sessions || [])[idx]; if (!s) return;
   s.m = Math.max(1, Math.min(600, Math.round(+val || 0)));
   recomputeDay(k);
-  renderDayDialog(); renderCalendar(); updateTodayStats(); scheduleAutoSync();
+  renderDayDialog(); renderCalendar(); updateTodayStats();
 }
 function delSession(k, idx) {
   const rec = progress[k] || {};
   rec.sessions = (rec.sessions || []).filter((_, i) => i !== idx);
   recomputeDay(k);
-  renderDayDialog(); renderCalendar(); updateTodayStats(); scheduleAutoSync();
+  renderDayDialog(); renderCalendar(); updateTodayStats();
   toast("Session removed");
 }
 function addManualSession(k, minutes) {
   const rec = progress[k] || { minutes: 0, count: 0, sessions: [], notes: "" };
   rec.sessions.push({ m: Math.max(1, Math.min(600, Math.round(+minutes || 0))), t: Date.now() });
   recomputeDay(k);
-  renderDayDialog(); renderCalendar(); updateTodayStats(); scheduleAutoSync();
+  renderDayDialog(); renderCalendar(); updateTodayStats();
   toast("Session added");
 }
 $("addSesBtn").addEventListener("click", () => { if (dayDialogKey) addManualSession(dayDialogKey, $("addSesMin").value); });
 
-/* ---------------- Tasks ---------------- */
-const prColor = (p) => ({ low: "#2bb3a3", med: "#5b6ee1", high: "#e56bb2" }[p] || "#5b6ee1");
-function addTask(text, date, priority) {
-  tasks.push({ id: Date.now() + "-" + Math.random().toString(36).slice(2, 8), text, date: date || "", priority: priority || "med", done: false, created: Date.now() });
-  saveTasks(); renderTasks(); renderCalendar(); scheduleAutoSync();
+/* ---------------- Workspace ---------------- */
+let dark = localStorage.getItem("studyflow.dark") !== "0";
+function applyTheme() {
+  document.body.classList.toggle("dark", dark);
+  $("themeIcon").textContent = dark ? "☀" : "☾";
+  $("themeBtn").setAttribute("aria-pressed", String(dark));
 }
-function toggleTask(id) {
-  const t = tasks.find(x => x.id === id); if (!t) return;
-  t.done = !t.done;
-  saveTasks(); renderTasks(); renderCalendar(); renderDayDialog(); scheduleAutoSync();
-  toast(t.done ? "Task completed 🎉" : "Task reopened");
-}
-function delTask(id) {
-  tasks = tasks.filter(x => x.id !== id);
-  saveTasks(); renderTasks(); renderCalendar(); renderDayDialog(); scheduleAutoSync();
-  toast("Task deleted");
-}
-function taskRow(t, showDate) {
-  const today = todayKey();
-  const overdue = t.date && t.date < today && !t.done;
-  return '<div class="task-item' + (t.done ? " done" : "") + '" style="--pr:' + prColor(t.priority) + '">'
-    + '<input type="checkbox" ' + (t.done ? "checked" : "") + ' onclick="toggleTask(\'' + t.id + '\')">'
-    + '<span class="task-text">' + escapeHtml(t.text) + '</span>'
-    + (t.date ? '<span class="task-date' + (overdue ? " overdue" : "") + '">' + (overdue ? "⚠ " : "📅 ") + fmtDate(t.date) + '</span>' : '')
-    + '<button class="task-del" title="Delete" onclick="delTask(\'' + t.id + '\')">✕</button>'
-    + "</div>";
-}
-function renderTasks() {
-  const today = todayKey();
-  const sorted = [...tasks].sort((a, b) => (a.date || "9999") < (b.date || "9999") ? -1 : 1);
-  const overdue = [], todayList = [], upcoming = [], nodate = [], done = [];
-  for (const t of sorted) {
-    if (t.done) { done.push(t); continue; }
-    if (t.date && t.date < today) overdue.push(t);
-    else if (t.date === today) todayList.push(t);
-    else if (t.date) upcoming.push(t);
-    else nodate.push(t);
-  }
-  const section = (title, arr, showDate) => arr.length
-    ? '<div class="task-group-title">' + title + ' (' + arr.length + ')</div>' + arr.map(t => taskRow(t, showDate)).join("")
-    : "";
-  $("taskList").innerHTML = section("⚠ Overdue", overdue, true)
-    + section("Today", todayList, false)
-    + section("Upcoming", upcoming, true)
-    + section("No date", nodate, false)
-    + section("Completed", done, true)
-    || '<div class="muted-note" style="margin-top:14px;">Nothing here yet — add your first task above. 🌱</div>';
-  $("openCount").textContent = tasks.filter(t => !t.done).length;
-  $("dueToday").textContent = tasks.filter(t => t.date === today && !t.done).length;
-  $("doneCount").textContent = tasks.filter(t => t.done).length;
-}
-function addTaskFromForm() {
-  const text = $("taskText").value.trim();
-  if (!text) return toast("Type a task first.");
-  const date = $("taskDate").value;
-  addTask(text, date, $("taskPriority").value);
-  $("taskText").value = "";
-  toast(date ? "Task added for " + fmtDate(date) : "Task added");
-}
-$("taskAdd").addEventListener("click", addTaskFromForm);
-$("taskText").addEventListener("keydown", (e) => { if (e.key === "Enter") addTaskFromForm(); });
-$("clearDone").addEventListener("click", () => {
-  const n = tasks.filter(t => t.done).length;
-  tasks = tasks.filter(t => !t.done);
-  saveTasks(); renderTasks(); renderCalendar(); scheduleAutoSync();
-  toast(n ? "Cleared " + n + " completed task(s)" : "No completed tasks to clear");
+$("themeBtn").addEventListener("click", () => {
+  dark = !dark;
+  localStorage.setItem("studyflow.dark", dark ? "1" : "0");
+  applyTheme();
 });
 
-/* ---------------- GitHub sync ---------------- */
-const KEY_SYNC = "studyflow.sync.v1";
-let syncCfg = loadJSON(KEY_SYNC) || { token: "", repo: "", path: "data/studyflow.json" };
-function saveSync() { localStorage.setItem(KEY_SYNC, JSON.stringify(syncCfg)); }
-function b64enc(s) { return btoa(unescape(encodeURIComponent(s))); }
-function b64dec(b) { return decodeURIComponent(escape(atob(b))); }
-function syncStatus(msg, err) { const el = $("syncStatus"); if (el) { el.textContent = msg; el.style.color = err ? "var(--danger)" : "var(--muted)"; } if (msg) toast(msg); }
+const tabButtons = document.querySelectorAll(".tab-btn");
+const tabTitles = { timer: "Focus timer", calendar: "Study calendar" };
+tabButtons.forEach(button => {
+  button.addEventListener("click", () => {
+    const view = button.dataset.tab;
+    tabButtons.forEach(tab => {
+      const active = tab === button;
+      tab.classList.toggle("active", active);
+      if (active) tab.setAttribute("aria-current", "page");
+      else tab.removeAttribute("aria-current");
+      $("tab-" + tab.dataset.tab).classList.toggle("active", active);
+    });
+    $("pageTitle").textContent = tabTitles[view];
+    if (view === "calendar") renderCalendar();
+  });
+});
 
-function collectData() {
-  return { app: "studyflow", version: 1, savedAt: new Date().toISOString(), progress, settings, mind, tasks };
+function updateWorkspaceDate() {
+  const date = new Date();
+  $("workspaceDate").dateTime = keyOf(date);
+  $("workspaceDate").textContent = date.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
 }
-function applyData(d) {
-  if (!d || typeof d !== "object") throw new Error("Invalid backup file");
-  if (d.progress) progress = d.progress;
-  if (d.settings) settings = Object.assign({}, settings, d.settings);
-  if (d.mind) mind = Object.assign({}, mind, d.mind);
-  if (Array.isArray(d.tasks)) tasks = d.tasks;
-  save();
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) updateWorkspaceDate();
+});
+
+/* ---------------- Sign-in ---------------- */
+const PROJECT_URL = "https://nhinpdtycgraxcbkuqwm.supabase.co";
+const PUBLISHABLE_KEY = "sb_publishable_E0YkuJKCq_jsMDdGN52NAw_fIEyqjZS";
+const WORKSPACE_ACCOUNTS = new Set([
+  "b1ec9f8b-0e87-40ec-8e35-fac4d25ce401",
+  "ee0ebd31-3f0c-41d2-9e71-e941b5d21172"
+]);
+const LEGACY_HISTORY_IMPORTED = "studyflow.progress.v1.imported";
+let auth;
+
+function showSignIn(message = "") {
+  if (accountId && timer.running) pause();
+  cancelScheduledChime();
+  missedChimeMode = null;
+  if (audioCtx && audioCtx.state !== "closed") audioCtx.close().catch(() => {});
+  audioCtx = null;
+  accountId = null;
+  settings = { ...DEFAULT_SETTINGS };
+  progress = {};
+  dayDialogKey = null;
+  if ($("dayModal").open) $("dayModal").close();
+  $("dayNotes").value = "";
+  $("dayDetailList").textContent = "";
+  $("calGrid").textContent = "";
+  $("monthTotal").textContent = $("allTime").textContent = "0m";
+  $("streakNum").textContent = "0 days";
+  updateTodayStats();
+  setMode("study");
+  $("workspace").hidden = $("workspaceNav").hidden = $("signOutBtn").hidden = true;
+  $("signInPanel").hidden = false;
+  $("signInStatus").textContent = message;
+  $("signInBtn").disabled = !auth;
+}
+
+function openWorkspace(user) {
+  accountId = user.id;
+  progress = loadJSON(accountKey(KEY_PROGRESS)) || {};
+  settings = { ...DEFAULT_SETTINGS, ...loadJSON(accountKey(KEY_SETTINGS)) };
+  lastStudyRecorded = false;
   $("studyMin").value = settings.study;
   $("breakMin").value = settings.brk;
-  $("autoBreak").checked = !!settings.autoBreak;
-  $("autoStudy").checked = !!settings.autoStudy;
-  $("soundOn").checked = !!settings.sound;
-  $("intention").value = mind.intention || "";
-  $("gratitude").value = mind.gratitude || "";
-  restoreTimer(loadJSON(KEY_TIMER));
+  $("autoBreak").checked = settings.autoBreak;
+  $("autoStudy").checked = settings.autoStudy;
+  $("soundOn").checked = settings.sound;
+  $("volSlider").value = Math.round(settings.volume * 100);
+  $("volLabel").textContent = $("volSlider").value + "%";
+  $("importHistory").hidden = localStorage.getItem(LEGACY_HISTORY_IMPORTED)
+    || Object.keys(progress).length > 0 || !Object.keys(loadJSON(KEY_PROGRESS) || {}).length;
+  restoreTimer(loadJSON(accountKey(KEY_TIMER)));
+  calView = new Date();
   updateTodayStats();
-  renderTasks();
   renderCalendar();
-}
-function ghHeaders() { return { Authorization: "Bearer " + syncCfg.token, Accept: "application/vnd.github+json", "Content-Type": "application/json" }; }
-function ghUrl() { return "https://api.github.com/repos/" + syncCfg.repo + "/contents/" + syncCfg.path; }
-async function ghPush() {
-  if (!syncCfg.token || !syncCfg.repo) return syncStatus("Enter a token and repo first.", true);
-  syncStatus("Pushing to GitHub…");
-  let sha = null;
-  try { const r = await fetch(ghUrl(), { headers: ghHeaders() }); if (r.ok) sha = (await r.json()).sha; } catch (e) {}
-  const body = { message: "Sync StudyFlow data " + new Date().toISOString(), content: b64enc(JSON.stringify(collectData())) };
-  if (sha) body.sha = sha;
-  let res;
-  try { res = await fetch(ghUrl(), { method: "PUT", headers: ghHeaders(), body: JSON.stringify(body) }); }
-  catch (e) { return syncStatus("Network error: " + e.message, true); }
-  if (res.ok) return syncStatus("Pushed to " + syncCfg.repo + " ✓");
-  const err = await res.json().catch(() => null);
-  const msg = (err && err.message) ? err.message : res.statusText;
-  if (res.status === 401 || res.status === 403) return syncStatus("Auth failed (" + res.status + "): check token and repo scope.", true);
-  if (res.status === 422) return syncStatus("Conflict (422): pull first, then push. " + msg, true);
-  syncStatus("Push failed: " + res.status + " " + msg, true);
-}
-async function ghPull() {
-  if (!syncCfg.token || !syncCfg.repo) return syncStatus("Enter a token and repo first.", true);
-  syncStatus("Pulling from GitHub…");
-  let res;
-  try { res = await fetch(ghUrl(), { headers: ghHeaders() }); }
-  catch (e) { return syncStatus("Network error: " + e.message, true); }
-  if (res.status === 404) return syncStatus("No backup file yet — push first.", true);
-  if (!res.ok) return syncStatus("Pull failed: " + res.status + " " + res.statusText, true);
-  try {
-    const j = await res.json();
-    applyData(JSON.parse(b64dec(j.content)));
-    syncStatus("Restored from GitHub ✓");
-  } catch (e) { syncStatus("Bad backup file: " + e.message, true); }
+  tabButtons[0].click();
+  $("workspace").hidden = $("workspaceNav").hidden = $("signOutBtn").hidden = false;
+  $("signInPanel").hidden = true;
 }
 
-const syncHTML = '<dialog id="syncModal" style="border:1px solid var(--card-border);border-radius:18px;padding:24px;max-width:470px;width:94%;background:var(--bg1);color:var(--text);box-shadow:var(--shadow);">'
-  + '<h2 style="font-size:1.1rem;margin-bottom:4px;">GitHub Sync</h2>'
-  + '<p class="sub">Push saves a backup of all your data as a JSON file in your repo; pull restores it. Use it to move data between devices or keep a cloud copy.</p>'
-  + '<div class="field" style="margin-bottom:14px;"><label for="ghToken">Personal access token</label>'
-  + '<input type="password" id="ghToken" placeholder="github_pat_... or ghp_..." autocomplete="off"></div>'
-  + '<div class="field" style="margin-bottom:14px;"><label for="ghRepo">Repo (owner/name)</label>'
-  + '<input id="ghRepo" placeholder="satviktri/studyflow"></div>'
-  + '<div class="field" style="margin-bottom:14px;"><label for="ghPath">Backup file path</label>'
-  + '<input id="ghPath" placeholder="data/studyflow.json"></div>'
-  + '<p class="sync-note">⚠️ The token is stored in this browser\u2019s localStorage. Create a <b>fine-grained</b> token with access to <b>only this repo</b> and permission <b>Contents: Read and write</b>. Anyone with the token can read/write that repo.</p>'
-  + '<div class="sync-actions">'
-  + '<button class="btn btn-primary" id="ghPushBtn">▲ Push to GitHub</button>'
-  + '<button class="btn btn-ghost" id="ghPullBtn">▼ Pull from GitHub</button>'
-  + '</div>'
-  + '<p class="sync-status" id="syncStatus"></p>'
-  + '<div style="display:flex;justify-content:flex-end;margin-top:8px;">'
-  + '<button class="btn btn-ghost" onclick="document.getElementById(\'syncModal\').close()">Close</button>'
-  + '</div></dialog>';
-document.body.insertAdjacentHTML("beforeend", syncHTML);
-function openSyncModal() {
-  $("ghToken").value = syncCfg.token;
-  $("ghRepo").value = syncCfg.repo;
-  $("ghPath").value = syncCfg.path;
-  $("syncModal").showModal();
-}
-function readSyncForm() {
-  syncCfg.token = $("ghToken").value.trim();
-  syncCfg.repo = $("ghRepo").value.trim();
-  syncCfg.path = $("ghPath").value.trim() || "data/studyflow.json";
-  saveSync();
-}
-$("syncBtn").addEventListener("click", openSyncModal);
-$("ghPushBtn").addEventListener("click", () => { readSyncForm(); ghPush(); });
-$("ghPullBtn").addEventListener("click", () => { readSyncForm(); ghPull(); });
-$("syncModal").addEventListener("click", (e) => { if (e.target === $("syncModal")) $("syncModal").close(); });
-
-/* ---------------- Google Sheets sync (Apps Script web app) ---------------- */
-const KEY_GS = "studyflow.gs.v1";
-let gsCfg = loadJSON(KEY_GS) || { url: "", pin: "", auto: false };
-function saveGs() { localStorage.setItem(KEY_GS, JSON.stringify(gsCfg)); }
-let gsTimer = null;
-
-const gsHTML = '<dialog id="gsModal" style="border:1px solid var(--card-border);border-radius:18px;padding:24px;max-width:500px;width:94%;background:var(--bg1);color:var(--text);box-shadow:var(--shadow);">'
-  + '<h2 style="font-size:1.1rem;margin-bottom:4px;">Google Sheets Sync</h2>'
-  + '<p class="sub">Autosave your study data to a Google Sheet and keep it in sync across devices.</p>'
-  + '<div class="field" style="margin-bottom:14px;"><label for="gsUrl">Apps Script web-app URL</label>'
-  + '<input id="gsUrl" placeholder="https://script.google.com/macros/s/.../exec"></div>'
-  + '<div class="field" style="margin-bottom:14px;"><label for="gsPin">PIN / login (matches the script)</label>'
-  + '<input type="password" id="gsPin" placeholder="ChangeMe123" autocomplete="off"></div>'
-  + '<label style="display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--muted);margin-bottom:4px;">'
-  + '<input type="checkbox" id="gsAuto" style="accent-color:var(--accent);width:17px;height:17px;"> <b>Auto-sync</b> — push sessions and task changes automatically</label>'
-  + '<p class="sync-note">First time? Deploy the <b>studyflow-sheets.gs</b> script attached to your sheet (Apps Script → Deploy → New → Web app, access <i>Anyone with the link</i>), then paste its URL here and match the PIN.</p>'
-  + '<div class="sync-actions">'
-  + '<button class="btn btn-primary" id="gsTestBtn">🔗 Connect</button>'
-  + '<button class="btn btn-ghost" id="gsPullBtn">▼ Pull from Sheet</button>'
-  + '<button class="btn btn-ghost" id="gsPushBtn">▲ Push to Sheet</button>'
-  + '</div>'
-  + '<p class="sync-status" id="gsStatus"></p>'
-  + '<div style="display:flex;justify-content:flex-end;margin-top:8px;">'
-  + '<button class="btn btn-ghost" onclick="document.getElementById(\'gsModal\').close()">Close</button>'
-  + '</div></dialog>';
-document.body.insertAdjacentHTML("beforeend", gsHTML);
-function gsCall(method, data) {
-  return fetch(gsCfg.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ method, pin: gsCfg.pin, data }) })
-    .then(r => r.text().then(t => { try { return JSON.parse(t); } catch (e) { throw new Error("Bad response: " + t.slice(0, 80)); } }));
-}
-function gsStatus(msg, err) { const el = $("gsStatus"); if (el) { el.textContent = msg; el.style.color = err ? "var(--danger)" : "var(--muted)"; } if (msg) toast(msg); }
-function readGsForm() {
-  gsCfg.url = $("gsUrl").value.trim();
-  gsCfg.pin = $("gsPin").value;
-  gsCfg.auto = $("gsAuto").checked;
-  saveGs();
-}
-async function gsConnect() {
-  readGsForm();
-  if (!gsCfg.url) return gsStatus("Enter the web-app URL first.", true);
-  gsStatus("Testing connection…");
-  try { const r = await gsCall("ping", null); gsStatus(r.ok ? "Connected ✓ (" + (new Date()).toLocaleTimeString() + ")" : "Failed: " + (r.error || "unknown"), !r.ok); }
-  catch (e) { gsStatus("Connection failed: " + e.message, true); }
-}
-async function gsPush(silent) {
-  if (!gsCfg.url) return silent ? null : gsStatus("Enter the web-app URL first.", true);
-  if (!silent) gsStatus("Pushing to Sheet…");
-  try {
-    const r = await gsCall("write", collectData());
-    if (silent && !r.ok) throw new Error(r.error || "write failed");
-    if (!silent) gsStatus(r.ok ? "Saved to Sheet ✓" : "Failed: " + (r.error || "unknown"), !r.ok);
-    return r;
-  } catch (e) { if (!silent) gsStatus("Push failed: " + e.message, true); throw e; }
-}
-async function gsPull() {
-  readGsForm();
-  if (!gsCfg.url) return gsStatus("Enter the web-app URL first.", true);
-  gsStatus("Pulling from Sheet…");
-  try {
-    const r = await gsCall("read", null);
-    if (!r.ok || !r.data) return gsStatus("Failed: " + (r.error || "no data"), true);
-    applyData(r.data);
-    gsStatus("Loaded from Sheet ✓");
-  } catch (e) { gsStatus("Pull failed: " + e.message, true); }
-}
-function scheduleAutoSync() {
-  if (!gsCfg.auto || !gsCfg.url) return;
-  clearTimeout(gsTimer);
-  gsTimer = setTimeout(function () { gsPush(true).catch(function () {}); }, 1500);
-}
-
-$("gsBtn").addEventListener("click", () => {
-  $("gsUrl").value = gsCfg.url; $("gsPin").value = gsCfg.pin; $("gsAuto").checked = gsCfg.auto;
-  $("gsStatus").textContent = ""; $("gsStatus").style.color = "var(--muted)";
-  $("gsModal").showModal();
+$("importHistory").addEventListener("click", () => {
+  const previous = loadJSON(KEY_PROGRESS);
+  if (!accountId || !previous || Object.keys(progress).length || localStorage.getItem(LEGACY_HISTORY_IMPORTED)) return;
+  if (!confirm("Import the study history from this browser into the signed-in account?")) return;
+  progress = previous;
+  save();
+  localStorage.setItem(LEGACY_HISTORY_IMPORTED, "1");
+  $("importHistory").hidden = true;
+  updateTodayStats();
+  renderCalendar();
+  toast("Study history imported");
 });
-$("gsTestBtn").addEventListener("click", gsConnect);
-$("gsPushBtn").addEventListener("click", () => { readGsForm(); gsPush(false); });
-$("gsPullBtn").addEventListener("click", gsPull);
-$("gsAuto").addEventListener("change", () => { readGsForm(); scheduleAutoSync(); });
-$("gsModal").addEventListener("click", (e) => { if (e.target === $("gsModal")) $("gsModal").close(); });
 
-/* ---------------- Mindfulness ---------------- */
-const patterns = {
-  box: { label: "Box (4-4-4-4)", phases: [{name:"Breathe In",dur:4000,from:.35,to:1},{name:"Hold",dur:4000,from:1,to:1},{name:"Breathe Out",dur:4000,from:1,to:.35},{name:"Hold",dur:4000,from:.35,to:.35}] },
-  "478": { label: "4-7-8 (Calm)", phases: [{name:"Breathe In",dur:4000,from:.35,to:1},{name:"Hold",dur:7000,from:1,to:1},{name:"Breathe Out",dur:8000,from:1,to:.35}] },
-  calm: { label: "Relaxing (4-2-6)", phases: [{name:"Breathe In",dur:4000,from:.35,to:1},{name:"Hold",dur:2000,from:1,to:1},{name:"Breathe Out",dur:6000,from:1,to:.35}] }
-};
-let breath = { running: false, raf: null, i: 0, cycles: 0, start: 0, phases: patterns.box.phases };
-function initPatterns() {
-  const wrap = $("patternBtns");
-  wrap.innerHTML = Object.keys(patterns).map(k => '<button class="pattern-btn' + (k === "box" ? " active" : "") + '" data-p="' + k + '">' + patterns[k].label + "</button>").join("");
-  wrap.addEventListener("click", (e) => {
-    const b = e.target.closest(".pattern-btn"); if (!b) return;
-    document.querySelectorAll(".pattern-btn").forEach(x => x.classList.remove("active"));
-    b.classList.add("active");
-    stopBreath();
-    breath.phases = patterns[b.dataset.p].phases;
-    $("breathSub").textContent = "Press begin and follow the circle";
+$("signInForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!auth || $("signInBtn").disabled) return;
+  $("signInBtn").disabled = true;
+  $("signInStatus").textContent = "Signing in…";
+  const email = $("signInEmail").value.trim();
+  const password = $("signInPassword").value;
+  $("signInPassword").value = "";
+  ctx();
+  try {
+    const { data, error } = await auth.signInWithPassword({ email, password });
+    if (error || !data.user) {
+      showSignIn("Sign-in failed. Check your email and password and try again.");
+      return;
+    }
+    if (!WORKSPACE_ACCOUNTS.has(data.user.id)) {
+      await auth.signOut({ scope: "local" });
+      showSignIn("This account does not have access to Sudyflow.");
+      return;
+    }
+    openWorkspace(data.user);
+  } catch {
+    showSignIn("Unable to connect to sign-in. Try again in a moment.");
+  }
+});
+
+$("signOutBtn").addEventListener("click", async () => {
+  $("signOutBtn").disabled = true;
+  try {
+    const { error } = await auth.signOut({ scope: "local" });
+    if (error) throw error;
+    $("signInEmail").value = "";
+    showSignIn();
+  } catch {
+    toast("Sign-out failed. Try again.");
+  } finally {
+    $("signOutBtn").disabled = false;
+  }
+});
+
+async function initializeAuth() {
+  if (!window.supabase) {
+    showSignIn("Sign-in is unavailable. Check your connection and reload.");
+    return;
+  }
+  auth = window.supabase.createClient(PROJECT_URL, PUBLISHABLE_KEY, {
+    auth: { detectSessionInUrl: false }
+  }).auth;
+  let sessionEnded = false;
+  auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_OUT") {
+      sessionEnded = true;
+      showSignIn();
+    }
   });
-}
-function startBreath() {
-  if (breath.running) return;
-  breath.running = true; breath.i = 0; breath.cycles = 0; breath.start = null;
-  $("breathStart").textContent = "■ Stop";
-  $("breathStart").classList.add("btn-teal"); $("breathStart").classList.remove("btn-primary");
-  breath.raf = requestAnimationFrame(breathFrame);
-}
-function stopBreath() {
-  breath.running = false;
-  if (breath.raf) cancelAnimationFrame(breath.raf);
-  $("breathOrb").style.transform = "scale(.35)";
-  $("breathLabel").textContent = "Ready?";
-  $("breathSub").textContent = "Press begin and follow the circle";
-  $("breathStart").textContent = "▶ Begin";
-  $("breathStart").classList.remove("btn-teal"); $("breathStart").classList.add("btn-primary");
-}
-function breathFrame(ts) {
-  if (!breath.running) return;
-  if (breath.start === null) breath.start = ts;
-  const elapsed = ts - breath.start;
-  let phase = breath.phases[breath.i];
-  let t = Math.min(elapsed / phase.dur, 1);
-  if (t >= 1) {
-    breath.start = ts;
-    breath.i = (breath.i + 1) % breath.phases.length;
-    if (breath.i === 0) breath.cycles++;
-    phase = breath.phases[breath.i];
-    t = 0;
+  try {
+    const { data, error } = await auth.getUser();
+    if (sessionEnded) return;
+    if (!error && data.user && WORKSPACE_ACCOUNTS.has(data.user.id)) {
+      openWorkspace(data.user);
+    } else {
+      if (data?.user) await auth.signOut({ scope: "local" });
+      showSignIn();
+    }
+  } catch {
+    showSignIn("Unable to check your session. You can try signing in again.");
   }
-  $("breathLabel").textContent = phase.name;
-  const eased = t < .5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2;
-  const scale = phase.from + (phase.to - phase.from) * eased;
-  $("breathOrb").style.transform = "scale(" + scale.toFixed(3) + ")";
-  $("breathSub").textContent = breath.cycles > 0 ? "Cycles completed: " + breath.cycles : "Find your natural rhythm";
-  breath.raf = requestAnimationFrame(breathFrame);
 }
-$("breathStart").addEventListener("click", () => { ctx(); breath.running ? stopBreath() : startBreath(); });
-initPatterns();
 
-/* Ambient noise */
-let ambience = { on: false, src: null, gain: null };
-function makeNoise(ac) {
-  const len = ac.sampleRate * 3;
-  const buf = ac.createBuffer(1, len, ac.sampleRate);
-  const data = buf.getChannelData(0);
-  let b0 = 0, b1 = 0, b2 = 0;
-  for (let i = 0; i < len; i++) {
-    const w = Math.random() * 2 - 1;
-    b0 = .997*b0 + .03*w;
-    b1 = .985*b1 + .032*w;
-    b2 = .95*b2 + .048*w;
-    data[i] = (b0 + b1 + b2) / 3;
-  }
-  return buf;
-}
-$("ambientBtn").addEventListener("click", () => {
-  const ac = ctx(); if (!ac) return;
-  if (ambience.on) {
-    ambience.gain.gain.linearRampToValueAtTime(0, ac.currentTime + .5);
-    setTimeout(() => { ambience.src.stop(); }, 600);
-    ambience.on = false; $("ambientBtn").classList.remove("on");
-    toast("Ambient sound off");
-  } else {
-    const src = ac.createBufferSource(); src.buffer = makeNoise(ac); src.loop = true;
-    const g = ac.createGain(); g.gain.setValueAtTime(.0001, ac.currentTime);
-    g.gain.exponentialRampToValueAtTime(.18, ac.currentTime + 1);
-    src.connect(g); g.connect(ac.destination); src.start();
-    ambience = { on: true, src, gain: g };
-    $("ambientBtn").classList.add("on");
-    toast("Ambient rain sound on 🌧");
-  }
-});
-
-/* ---------------- Theme ---------------- */
-let dark = localStorage.getItem("studyflow.dark") === "1";
-function applyTheme() { document.body.classList.toggle("dark", dark); $("themeBtn").textContent = dark ? "☀️" : "🌙"; }
-$("themeBtn").addEventListener("click", () => { dark = !dark; localStorage.setItem("studyflow.dark", dark ? "1" : "0"); applyTheme(); });
-
-/* ---------------- Intention / gratitude ---------------- */
-$("intention").value = mind.intention || "";
-$("gratitude").value = mind.gratitude || "";
-$("intention").addEventListener("input", (e) => { mind.intention = e.target.value; save(); scheduleAutoSync(); });
-$("gratitude").addEventListener("input", (e) => { mind.gratitude = e.target.value; save(); scheduleAutoSync(); });
-
-/* ---------------- Tabs ---------------- */
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-    $("tab-" + btn.dataset.tab).classList.add("active");
-    if (btn.dataset.tab === "calendar") renderCalendar();
-  });
-});
-
-/* ---------------- Init ---------------- */
-$("studyMin").value = settings.study;
-$("breakMin").value = settings.brk;
-$("autoBreak").checked = settings.autoBreak;
-$("autoStudy").checked = settings.autoStudy;
-$("soundOn").checked = settings.sound;
-$("volSlider").value = Math.round((typeof settings.volume === "number" ? settings.volume : 0.8) * 100);
-$("volLabel").textContent = $("volSlider").value + "%";
-restoreTimer(loadJSON(KEY_TIMER));
-updateTodayStats();
-renderTasks();
-renderCalendar();
 applyTheme();
-if (syncCfg.token && syncCfg.repo) setTimeout(ghPull, 800);
+updateWorkspaceDate();
+document.addEventListener("DOMContentLoaded", initializeAuth);
 </script>
 </body>
 </html>
