@@ -124,10 +124,28 @@
   .day:hover { border-color: var(--accent); }
   .day.other { color: var(--muted); background: var(--card); }
   .day.today { border-color: var(--accent); }
-  .day-num, .day-min { position: relative; z-index: 1; }
+  .day-num, .day-totals { position: relative; z-index: 1; }
   .day-num { font-size: .83rem; }
-  .day-min { font-size: .72rem; font-weight: 650; }
+  .day-totals { display: grid; max-width: 100%; text-align: left; font-size: .72rem; font-weight: 650; line-height: 1.3; }
+  .day-questions { color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .day-fill { position: absolute; inset: auto 0 0; background: var(--accent); opacity: .21; }
+  .month-summary { margin-top: 18px; }
+  .summary-plot { margin: 16px 0 0; --plot-color: var(--accent); }
+  .summary-plot + .summary-plot { padding-top: 16px; border-top: 1px solid var(--card-border); }
+  .question-plot { --plot-color: var(--break-ring); }
+  .summary-plot figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+  .plot-total { color: var(--plot-color); font-weight: 700; }
+  .plot-layout { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 8px; margin-top: 8px; }
+  .plot-axis { display: flex; flex-direction: column; justify-content: space-between; text-align: right; }
+  .plot-axis, .plot-dates { color: var(--muted); font-size: .68rem; }
+  .plot-bars, .plot-dates { display: grid; grid-template-columns: repeat(var(--plot-days), minmax(0, 1fr)); }
+  .plot-bars { height: 88px; border-block: 1px solid var(--card-border); background: var(--raised); }
+  .plot-point { display: flex; align-items: flex-end; justify-content: center; padding: 0; border: 0; background: transparent; min-width: 0; }
+  .plot-point:hover, .plot-point:focus-visible { background: var(--card); }
+  .plot-point span { display: block; width: 65%; max-width: 19px; min-height: 2px; height: var(--plot-height); border-radius: 3px 3px 0 0; background: var(--plot-color); }
+  .plot-point.zero span { width: 4px; min-height: 4px; border-radius: 50%; }
+  .plot-dates { grid-column: 2; text-align: center; }
+  .plot-empty { color: var(--muted); font-size: .83rem; margin-top: 8px; }
   .session-item { display: flex; justify-content: space-between; align-items: center; gap: 7px; padding: 7px 0; border-bottom: 1px solid var(--card-border); font-size: .85rem; }
   .session-item .t, .muted-note { color: var(--muted); font-size: .82rem; }
   .ses-min { width: 64px; padding: 5px; }
@@ -138,6 +156,10 @@
   dialog::backdrop { background: rgba(0,0,0,.54); }
   dialog h2 { font: 400 1.5rem/1.2 Georgia, serif; }
   .detail-actions { display: flex; gap: 8px; align-items: center; margin: 15px 0; }
+  .question-form { margin: 16px 0; }
+  .question-form .detail-actions { margin: 5px 0 0; }
+  #questionCount { width: 95px; }
+  .question-status:empty { display: none; }
   .detail-footer { display: flex; justify-content: flex-end; margin-top: 12px; }
   .toast { visibility: hidden; position: fixed; z-index: 2; left: 50%; bottom: 24px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 10px 16px; border: 1px solid var(--card-border); border-radius: 10px; background: var(--card); box-shadow: var(--shadow); font-size: .9rem; }
   .toast.show { visibility: visible; }
@@ -167,8 +189,8 @@
     .stat { padding: 10px 7px; }
     .cal-head .row { gap: 4px; }
     .cal-head .icon-btn { width: 32px; height: 36px; }
-    .day { min-height: 48px; padding: 4px 2px; }
-    .day-min { font-size: .63rem; line-height: 1.1; }
+    .day { min-height: 54px; padding: 4px 2px; }
+    .day-totals { font-size: .63rem; line-height: 1.1; }
   }
   @media (prefers-reduced-motion: reduce) { .ring-fg { transition: none; } }
 </style>
@@ -289,6 +311,11 @@
       </div>
       <div class="cal-grid" id="calGrid"></div>
     </div>
+    <section class="card month-summary" id="monthSummary" aria-labelledby="summaryHeading">
+      <h2 id="summaryHeading">Monthly summary</h2>
+      <figure class="summary-plot" id="studyPlot"></figure>
+      <figure class="summary-plot question-plot" id="questionPlot"></figure>
+    </section>
   </section>
 
   <figure class="card review" aria-label="Customer review">
@@ -307,6 +334,14 @@
     <input class="ses-min" type="number" id="addSesMin" min="1" max="600" value="25" aria-label="Session duration in minutes">
     <button class="btn btn-ghost" id="addSesBtn">Add session</button>
   </div>
+  <form class="question-form" id="questionForm">
+    <label class="muted-note" for="questionCount">Questions completed</label>
+    <div class="detail-actions">
+      <input class="ses-min" type="number" inputmode="numeric" id="questionCount" min="0" max="9007199254740991" step="1">
+      <button class="btn btn-ghost" type="submit">Save count</button>
+    </div>
+    <p class="muted-note question-status" id="questionStatus" role="status"></p>
+  </form>
   <label class="muted-note" for="dayNotes">Day notes</label>
   <textarea class="notes-ta" id="dayNotes"></textarea>
   <form method="dialog" class="detail-footer"><button class="btn btn-ghost">Close</button></form>
@@ -622,6 +657,7 @@ function recordSession(mins) {
   const d = progress[k] || { minutes: 0, count: 0, sessions: [], notes: "" };
   d.minutes += mins; d.count++; d.sessions.push({ m: mins, t: Date.now() });
   progress[k] = d; save();
+  if ($("tab-calendar").classList.contains("active")) renderCalendar();
 }
 function todayMinutes() { return (progress[todayKey()] || {}).minutes || 0; }
 function updateTodayStats() {
@@ -657,11 +693,16 @@ function renderCalendar() {
   const label = calView.toLocaleDateString(undefined, { month: "long", year: "numeric" });
   $("monthLabel").textContent = label;
   const first = new Date(y, m, 1);
-  let startDow = (first.getDay() + 6) % 7; // Monday start
+  const startDow = (first.getDay() + 6) % 7; // Monday start
   const daysInMonth = new Date(y, m+1, 0).getDate();
   const todayStr = todayKey();
-  monthMax = 1;
-  for (let i = 0; i < daysInMonth; i++) { const d = new Date(y, m, i+1); monthMax = Math.max(monthMax, (progress[keyOf(d)] || {}).minutes || 0); }
+  const month = Array.from({ length: daysInMonth }, (_, i) => {
+    const date = new Date(y, m, i + 1);
+    const key = keyOf(date);
+    const record = progress[key];
+    return { date, key, minutes: record?.minutes || 0, questions: savedQuestionCount(record) };
+  });
+  monthMax = Math.max(1, ...month.map(day => day.minutes));
   const weekdays = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
   let html = weekdays.map(w => '<div class="cal-dow">' + w + "</div>").join("");
   const prevMonthDays = new Date(y, m, 0).getDate();
@@ -670,9 +711,8 @@ function renderCalendar() {
     const d = new Date(y, m-1, day);
     html += dayCell(day, d, true);
   }
-  for (let day = 1; day <= daysInMonth; day++) {
-    const d = new Date(y, m, day);
-    html += dayCell(day, d, false, keyOf(d) === todayStr);
+  for (const { date, key } of month) {
+    html += dayCell(date.getDate(), date, false, key === todayStr);
   }
   const cells = (startDow + daysInMonth);
   for (let i = 0; i < (42 - cells); i++) {
@@ -681,29 +721,67 @@ function renderCalendar() {
   }
   $("calGrid").innerHTML = html;
 
-  $("monthTotal").textContent = fmt(monthMinutes(y, m));
+  const minutes = month.reduce((total, day) => total + day.minutes, 0);
+  $("monthTotal").textContent = fmt(minutes);
   const streak = calcStreak();
   $("streakNum").textContent = streak + " day" + (streak === 1 ? "" : "s");
   $("allTime").textContent = fmt(allMinutes());
+  renderMonthPlots(month, minutes);
+}
+function savedQuestionCount(record) {
+  const questions = record?.questions;
+  return Number.isSafeInteger(questions) && questions >= 0 ? questions : null;
 }
 function dayCell(num, date, other, today) {
   const k = keyOf(date);
   const rec = progress[k];
   const mins = rec ? rec.minutes : 0;
+  const questions = savedQuestionCount(rec);
+  const hasQuestions = questions !== null;
   const pct = mins ? Math.max(8, Math.round((mins / (monthMax || 1)) * 100)) : 0;
-  const label = date.toLocaleDateString(undefined, { month: "long", day: "numeric" }) + (mins ? ", " + fmt(mins) + " studied" : "");
+  const dateLabel = date.toLocaleDateString(undefined, { month: "long", day: "numeric" });
+  const studyLabel = mins ? ", " + fmt(mins) + " studied" : "";
+  const questionsLabel = hasQuestions ? ", " + questions + (questions === 1 ? " question completed" : " questions completed") : "";
+  const totals = (mins ? '<span>' + fmt(mins) + '</span>' : '')
+    + (hasQuestions ? '<span class="day-questions">' + questions + ' q</span>' : '');
   return '<button type="button" class="day' + (other ? " other" : "") + (today ? " today" : "")
-    + '" data-k="' + k + '" aria-label="' + label + '"' + (today ? ' aria-current="date"' : '') + '>'
+    + '" data-k="' + k + '" aria-label="' + dateLabel + studyLabel + questionsLabel + '"' + (today ? ' aria-current="date"' : '') + '>'
     + '<span class="day-num">' + num + '</span>'
-    + (mins ? '<span class="day-min">' + fmt(mins) + '</span>' : '')
+    + (totals ? '<span class="day-totals">' + totals + '</span>' : '')
     + (mins ? '<span class="day-fill" aria-hidden="true" style="height:' + Math.min(100, pct) + '%"></span>' : '')
     + "</button>";
 }
 let monthMax = 1;
-function monthMinutes(y, m) {
-  let t = 0;
-  for (let day = 1; day <= new Date(y, m+1, 0).getDate(); day++) t += (progress[keyOf(new Date(y,m,day))] || {}).minutes || 0;
-  return t;
+
+function renderMonthPlots(month, totalMinutes) {
+  const totalQuestions = month.reduce((total, day) => total + BigInt(day.questions ?? 0), 0n);
+  const count = value => value.toLocaleString();
+  $("studyPlot").innerHTML = monthPlot(month, "minutes", "Study time", fmt(totalMinutes), fmt, "No study time logged this month.");
+  $("questionPlot").innerHTML = monthPlot(month, "questions", "Questions completed", count(totalQuestions), count, "No question counts logged this month.");
+}
+
+function monthPlot(month, metric, title, total, formatValue, emptyMessage) {
+  const caption = '<figcaption><span>' + title + '</span><strong class="plot-total">' + total + '</strong></figcaption>';
+  const values = month.map(day => metric === "minutes" ? day.minutes || null : day.questions);
+  if (values.every(value => value === null)) return caption + '<p class="plot-empty">' + emptyMessage + '</p>';
+  const peak = Math.max(0, ...values);
+  const bars = month.map(({ date, key }, i) => {
+    const value = values[i];
+    if (value === null) return '<span aria-hidden="true"></span>';
+    const dateLabel = date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    const label = dateLabel + ", " + title + ": " + formatValue(value);
+    const height = peak ? value / peak * 100 : 0;
+    return '<button type="button" class="plot-point' + (value === 0 ? ' zero' : '') + '" data-k="' + key
+      + '" aria-label="' + label + '" title="' + label + '"><span style="--plot-height:' + height + '%"></span></button>';
+  }).join("");
+  const ticks = month.map(({ date }) => {
+    const day = date.getDate();
+    const tick = day === 1 || day === month.length || (day % 5 === 0 && month.length - day >= 3);
+    return '<span>' + (tick ? day : '') + '</span>';
+  }).join("");
+  return caption + '<div class="plot-layout" style="--plot-days:' + month.length + '">'
+    + '<div class="plot-axis" aria-hidden="true"><span>' + (peak ? formatValue(peak) : '') + '</span><span>' + formatValue(0) + '</span></div>'
+    + '<div class="plot-bars">' + bars + '</div><div class="plot-dates" aria-hidden="true">' + ticks + '</div></div>';
 }
 function allMinutes() { let t = 0; for (const k in progress) t += (progress[k].minutes || 0); return t; }
 function calcStreak() {
@@ -717,12 +795,14 @@ function calcStreak() {
   }
   return streak;
 }
-$("calGrid").addEventListener("click", (e) => {
-  const cell = e.target.closest(".day"); if (!cell) return;
+function openCalendarDay(e) {
+  const cell = e.target.closest(".day, .plot-point"); if (!cell) return;
   dayDialogKey = cell.dataset.k;
   renderDayDialog();
   $("dayModal").showModal();
-});
+}
+$("calGrid").addEventListener("click", openCalendarDay);
+$("monthSummary").addEventListener("click", openCalendarDay);
 function moveMonth(offset) {
   calView = new Date(calView.getFullYear(), calView.getMonth() + offset, 1);
   renderCalendar();
@@ -746,9 +826,25 @@ function renderDayDialog() {
   $("dayDetailTitle").textContent = dateStr;
   $("dayDetailTotal").textContent = total ? "Studied " + fmt(total) : "No study recorded";
   $("dayDetailList").innerHTML = list || '<div class="muted-note">Nothing recorded this day.</div>';
+  $("questionCount").value = rec.questions ?? "";
+  $("questionStatus").textContent = "";
   $("dayNotes").value = rec.notes || "";
   $("dayNotes").dataset.k = k;
 }
+$("questionForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!accountId || !dayDialogKey) return;
+  const input = $("questionCount");
+  if (!input.reportValidity()) return;
+  const rec = progress[dayDialogKey] || { minutes: 0, count: 0, sessions: [], notes: "" };
+  if (input.value === "") delete rec.questions;
+  else rec.questions = input.valueAsNumber;
+  progress[dayDialogKey] = rec;
+  save();
+  renderCalendar();
+  $("questionStatus").textContent = input.value === "" ? "Question count cleared." : "Question count saved.";
+});
+$("questionCount").addEventListener("input", () => { $("questionStatus").textContent = ""; });
 $("dayNotes").addEventListener("input", () => {
   const k = $("dayNotes").dataset.k; if (!k) return;
   const rec = progress[k] || { minutes: 0, count: 0, sessions: [], notes: "" };
@@ -847,8 +943,11 @@ function showSignIn(message = "") {
   dayDialogKey = null;
   if ($("dayModal").open) $("dayModal").close();
   $("dayNotes").value = "";
+  $("questionCount").value = "";
+  $("questionStatus").textContent = "";
   $("dayDetailList").textContent = "";
   $("calGrid").textContent = "";
+  $("studyPlot").textContent = $("questionPlot").textContent = "";
   $("monthTotal").textContent = $("allTime").textContent = "0m";
   $("streakNum").textContent = "0 days";
   updateTodayStats();
